@@ -115,7 +115,7 @@ dotnet run --project tools/SportKanban.TestRunner -- results.txt
 
 ## Совместная работа над репозиторием
 
-Адрес репозитория: `https://github.com/<учётная-запись>/SportKanban` (заменить на фактический).
+Адрес репозитория: `https://github.com/youngholgh/SportKanban`.
 
 Что нужно каждому участнику: Windows 10/11, .NET SDK 8.0,
 Visual Studio 2022 версии 17.8 или новее с рабочей нагрузкой «Разработка классических
@@ -126,7 +126,7 @@ Visual Studio 2022 версии 17.8 или новее с рабочей наг�
 ```powershell
 git config --global user.name "Имя Фамилия"
 git config --global user.email "почта@example.com"
-git clone https://github.com/<учётная-запись>/SportKanban.git
+git clone https://github.com/youngholgh/SportKanban.git
 cd SportKanban
 dotnet restore
 dotnet build

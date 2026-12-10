@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using Prism.Commands;
 using Prism.Events;
 using Prism.Mvvm;
@@ -7,6 +7,7 @@ using SportKanban.Core.Constants;
 using SportKanban.Core.Contracts;
 using SportKanban.Core.Events;
 using SportKanban.Core.Infrastructure;
+using SportKanban.Core.Models;
 
 namespace SportKanban.Desktop.ViewModels;
 
@@ -26,6 +27,7 @@ public sealed class MainWindowViewModel : BindableBase
     private string _statusText = "Готово к работе";
     private string _storageInfo = string.Empty;
     private string _savedStateText = "Данные ещё не сохранялись";
+    private string _planSummary = string.Empty;
     private int _totalCount;
 
     /// <summary>Создание модели представления оболочки.</summary>
@@ -105,6 +107,13 @@ public sealed class MainWindowViewModel : BindableBase
     {
         get => _savedStateText;
         private set => SetProperty(ref _savedStateText, value);
+    }
+
+    /// <summary>Сводка по плану: количество тренировок, выполнение и общая длительность.</summary>
+    public string PlanSummary
+    {
+        get => _planSummary;
+        private set => SetProperty(ref _planSummary, value);
     }
 
     /// <summary>Количество тренировок в плане.</summary>
@@ -240,6 +249,7 @@ public sealed class MainWindowViewModel : BindableBase
         {
             var items = _trainingService.GetAll();
             TotalCount = items.Count;
+            PlanSummary = BuildPlanSummary(items);
             StorageInfo = "Файл данных: " + _trainingService.StoragePath;
             SavedStateText = _trainingService.LastSavedAt.HasValue
                 ? "Сохранено: " + TextFormat.Timestamp(_trainingService.LastSavedAt)
@@ -247,8 +257,20 @@ public sealed class MainWindowViewModel : BindableBase
         }
         catch (Exception exception)
         {
+            PlanSummary = string.Empty;
             StorageInfo = "Файл данных недоступен";
             SavedStateText = exception.Message;
         }
+    }
+
+    private static string BuildPlanSummary(IReadOnlyCollection<Training> items)
+    {
+        if (items.Count == 0)
+        {
+            return "План пуст";
+        }
+
+        var minutes = items.Sum(training => training.DurationMinutes);
+        return $"Тренировок: {items.Count} · общее время плана: {TextFormat.Duration(minutes)}";
     }
 }

@@ -95,6 +95,11 @@
                 Padding="18,6">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding PlanSummary}"
+                           FontSize="11"
+                           Margin="16,0,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock DockPanel.Dock="Right"
                            Text="{Binding SavedStateText}"
                            FontSize="11"
                            Margin="16,0,0,0"

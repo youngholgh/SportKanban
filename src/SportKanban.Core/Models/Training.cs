@@ -67,6 +67,28 @@ public sealed class Training
     /// <summary>Признак наличия хотя бы одного параметра силовой части.</summary>
     public bool HasStrengthDetails => Sets.HasValue || Reps.HasValue || WeightKg.HasValue;
 
+    /// <summary>
+    /// Тоннаж тренировки: подходы, умноженные на повторения и рабочий вес, кг.
+    /// Правило хранится в модели, чтобы карточка, отчёт и проверки считали
+    /// объём нагрузки одинаково. Для несиловых тренировок и незаполненных
+    /// параметров тоннаж равен нулю.
+    /// </summary>
+    public double Tonnage
+    {
+        get
+        {
+            if (!IsStrength)
+            {
+                return 0;
+            }
+
+            var sets = Sets ?? 0;
+            var reps = Reps ?? 0;
+            var weight = WeightKg ?? 0;
+            return sets * reps * weight;
+        }
+    }
+
     /// <summary>Создание копии тренировки для редактирования в диалоговом окне.</summary>
     public Training Copy() => (Training)MemberwiseClone();
 }

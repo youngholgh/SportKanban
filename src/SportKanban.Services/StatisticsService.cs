@@ -36,7 +36,7 @@ public sealed class StatisticsService : IStatisticsService
             StrengthCount = trainings.Count(training => training.Sport == SportKind.Strength),
             HighPriorityCount = trainings.Count(training => training.Priority == TrainingPriority.High),
             CompletionPercent = Math.Round(completed.Count * 100.0 / total, 1),
-            TotalTonnage = Math.Round(trainings.Sum(CalculateTonnage), 1),
+            TotalTonnage = Math.Round(trainings.Sum(training => training.Tonnage), 1),
             BySport = BuildSportShares(trainings, total),
             ByIntensity = BuildIntensityShares(trainings, total),
             ByStatus = BuildStatusShares(trainings, total)
@@ -56,19 +56,6 @@ public sealed class StatisticsService : IStatisticsService
         BySport = Array.Empty<SportShare>(),
         ByIntensity = Array.Empty<IntensityShare>()
     };
-
-    private static double CalculateTonnage(Training training)
-    {
-        if (training.Sport != SportKind.Strength)
-        {
-            return 0;
-        }
-
-        var sets = training.Sets ?? 0;
-        var reps = training.Reps ?? 0;
-        var weight = training.WeightKg ?? 0;
-        return sets * reps * weight;
-    }
 
     private static IReadOnlyList<SportShare> BuildSportShares(
         IReadOnlyCollection<Training> trainings,

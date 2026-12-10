@@ -53,7 +53,9 @@ tools/
 
 ## Сборка и запуск
 
-Требуется .NET SDK 8.0 или новее и Windows 10/11.
+Требуется Windows 10/11 и .NET SDK 8.0. Сборка проходит и на более новых SDK,
+но для запуска собранного приложения нужна среда выполнения .NET Desktop
+Runtime 8.0, поэтому проще поставить именно SDK 8.0.
 
 ```powershell
 cd SportKanban
@@ -115,7 +117,7 @@ dotnet run --project tools/SportKanban.TestRunner -- results.txt
 
 Адрес репозитория: `https://github.com/<учётная-запись>/SportKanban` (заменить на фактический).
 
-Что нужно каждому участнику: Windows 10/11, .NET SDK 8.0 или новее,
+Что нужно каждому участнику: Windows 10/11, .NET SDK 8.0,
 Visual Studio 2022 версии 17.8 или новее с рабочей нагрузкой «Разработка классических
 приложений .NET» (либо JetBrains Rider).
 

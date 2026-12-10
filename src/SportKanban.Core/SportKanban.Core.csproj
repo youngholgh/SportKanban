@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Ядро приложения: модели предметной области, контракты сервисов,
+       имена регионов и представлений, события обмена между модулями.
+       Не содержит ни файлового ввода-вывода, ни кода интерфейса. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SportKanban.Core</RootNamespace>
+    <AssemblyName>SportKanban.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.Wpf" Version="9.0.537" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,252 @@
+﻿<Window x:Class="SportKanban.Modules.Workouts.Views.TrainingEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="{Binding WindowTitle}"
+        Height="770"
+        Width="700"
+        MinHeight="560"
+        MinWidth="640"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI"
+        FontSize="13">
+
+    <!-- Окно создания и редактирования тренировки.
+         Значения полей и команды предоставляет модель представления. -->
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Заголовок окна -->
+        <Border Grid.Row="0" Background="{DynamicResource AccentBrush}" Padding="22,16">
+            <StackPanel>
+                <TextBlock Text="{Binding WindowTitle}"
+                           FontSize="17"
+                           Foreground="White" />
+                <TextBlock Text="{Binding WindowSubtitle}"
+                           FontSize="11"
+                           Margin="0,3,0,0"
+                           Foreground="#C9DCEF" />
+            </StackPanel>
+        </Border>
+
+        <!-- Форма тренировки -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="22,16,22,8">
+            <StackPanel>
+
+                <TextBlock Text="Название тренировки *"
+                           Style="{StaticResource DialogFieldLabelStyle}" />
+                <TextBox AutomationProperties.AutomationId="TitleBox"
+                         Text="{Binding TitleText, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource DialogTextBoxStyle}"
+                         MaxLength="80" />
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Вид спорта"
+                                   Style="{StaticResource DialogFieldLabelStyle}" />
+                        <ComboBox AutomationProperties.AutomationId="SportCombo"
+                                  Style="{StaticResource DialogComboBoxStyle}"
+                                  ItemsSource="{Binding Sports}"
+                                  SelectedItem="{Binding SelectedSport}"
+                                  DisplayMemberPath="Title" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Интенсивность"
+                                   Style="{StaticResource DialogFieldLabelStyle}" />
+                        <ComboBox AutomationProperties.AutomationId="IntensityCombo"
+                                  Style="{StaticResource DialogComboBoxStyle}"
+                                  ItemsSource="{Binding Intensities}"
+                                  SelectedItem="{Binding SelectedIntensity}"
+                                  DisplayMemberPath="Title" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Приоритет"
+                                   Style="{StaticResource DialogFieldLabelStyle}" />
+                        <ComboBox AutomationProperties.AutomationId="PriorityCombo"
+                                  Style="{StaticResource DialogComboBoxStyle}"
+                                  ItemsSource="{Binding Priorities}"
+                                  SelectedItem="{Binding SelectedPriority}"
+                                  DisplayMemberPath="Title" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Колонка доски"
+                                   Style="{StaticResource DialogFieldLabelStyle}" />
+                        <ComboBox AutomationProperties.AutomationId="StatusCombo"
+                                  Style="{StaticResource DialogComboBoxStyle}"
+                                  ItemsSource="{Binding Statuses}"
+                                  SelectedItem="{Binding SelectedStatus}"
+                                  DisplayMemberPath="Title" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Дата тренировки"
+                                   Style="{StaticResource DialogFieldLabelStyle}" />
+                        <DatePicker AutomationProperties.AutomationId="DatePicker"
+                                    Style="{StaticResource DialogDatePickerStyle}"
+                                    SelectedDate="{Binding ScheduledDate}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Время начала (ЧЧ:ММ)"
+                                   Style="{StaticResource DialogFieldLabelStyle}" />
+                        <TextBox AutomationProperties.AutomationId="TimeBox"
+                                 Text="{Binding StartTimeText, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource DialogTextBoxStyle}"
+                                 MaxLength="5" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Продолжительность, мин *"
+                                   Style="{StaticResource DialogFieldLabelStyle}" />
+                        <TextBox AutomationProperties.AutomationId="DurationBox"
+                                 Text="{Binding DurationText, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource DialogTextBoxStyle}"
+                                 MaxLength="4" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Background="#F7F9FC"
+                        BorderBrush="{DynamicResource DividerBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="14,10,14,12"
+                        Margin="0,14,0,0"
+                        Visibility="{Binding IsStrength, Converter={StaticResource DialogBoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Параметры силовой части"
+                                   Style="{StaticResource DialogSectionTitleStyle}"
+                                   Margin="0,0,0,6" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Подходы"
+                                           Style="{StaticResource DialogFieldLabelStyle}" />
+                                <TextBox AutomationProperties.AutomationId="SetsBox"
+                                         Text="{Binding SetsText, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource DialogTextBoxStyle}"
+                                         MaxLength="2" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Повторения"
+                                           Style="{StaticResource DialogFieldLabelStyle}" />
+                                <TextBox AutomationProperties.AutomationId="RepsBox"
+                                         Text="{Binding RepsText, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource DialogTextBoxStyle}"
+                                         MaxLength="3" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Рабочий вес, кг"
+                                           Style="{StaticResource DialogFieldLabelStyle}" />
+                                <TextBox AutomationProperties.AutomationId="WeightBox"
+                                         Text="{Binding WeightText, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource DialogTextBoxStyle}"
+                                         MaxLength="6" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Описание тренировки"
+                           Style="{StaticResource DialogFieldLabelStyle}"
+                           Margin="2,14,0,3" />
+                <TextBox AutomationProperties.AutomationId="DescriptionBox"
+                         Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource DialogTextAreaStyle}"
+                         MaxLength="1000" />
+
+                <TextBlock Text="Заметки"
+                           Style="{StaticResource DialogFieldLabelStyle}"
+                           Margin="2,12,0,3" />
+                <TextBox AutomationProperties.AutomationId="NotesBox"
+                         Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource DialogTextAreaStyle}"
+                         Height="60"
+                         MaxLength="500" />
+
+                <Border Style="{StaticResource DialogErrorBorderStyle}"
+                        Visibility="{Binding HasError, Converter={StaticResource DialogBoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="!"
+                                   FontSize="13"
+                                   Foreground="#C0392B"
+                                   Margin="0,0,8,0"
+                                   VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding ErrorMessage}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Foreground="#C0392B" />
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Кнопки окна -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="22,12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left"
+                           Text="Поля со звёздочкой обязательны для заполнения"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Отмена"
+                            AutomationProperties.AutomationId="CancelButton"
+                            Command="{Binding CancelCommand}"
+                            Style="{StaticResource DialogSecondaryButtonStyle}"
+                            IsCancel="True" />
+                    <Button Content="Сохранить"
+                            AutomationProperties.AutomationId="SaveButton"
+                            Command="{Binding SaveCommand}"
+                            Style="{StaticResource DialogPrimaryButtonStyle}"
+                            IsDefault="True" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

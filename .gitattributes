@@ -1,0 +1,19 @@
+# Нормализация переводов строк: в репозитории — CRLF для Windows-проекта
+* text=auto
+
+*.cs      text eol=crlf
+*.xaml    text eol=crlf
+*.csproj  text eol=crlf
+*.props   text eol=crlf
+*.sln     text eol=crlf
+*.md      text eol=crlf
+*.json    text eol=crlf
+*.ps1     text eol=crlf
+
+*.png     binary
+*.jpg     binary
+*.ico     binary
+*.docx    binary
+*.xlsx    binary
+*.pptx    binary
+*.zip     binary

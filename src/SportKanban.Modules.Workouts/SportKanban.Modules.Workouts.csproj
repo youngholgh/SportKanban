@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Модуль Prism «Тренировки»: диалоговые окна создания, редактирования
+       и просмотра тренировки, а также регистрация сервиса редактора,
+       через который модуль «Доска» вызывает окно редактирования. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SportKanban.Modules.Workouts</RootNamespace>
+    <AssemblyName>SportKanban.Modules.Workouts</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.Wpf" Version="9.0.537" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SportKanban.Core\SportKanban.Core.csproj" />
+  </ItemGroup>
+
+</Project>

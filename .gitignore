@@ -1,0 +1,87 @@
+# Файлы сборки и временные каталоги
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+build/
+bld/
+out/
+
+# Файлы Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.DotSettings.user
+
+# Файлы среды разработки и тестирования
+TestResults/
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+.vstest/
+*.runsettings.user
+
+# Кэш и артефакты .NET
+project.lock.json
+project.fragment.lock.json
+artifacts/
+*.nupkg
+*.snupkg
+.nuget/
+.dotnet/
+*.nuspec
+
+# Пакеты и зависимости
+packages/
+!packages/build/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.ilk
+*.exp
+*.lib
+*.obj
+
+# Рабочие данные приложения
+trainings.json
+trainings.json.bak
+trainings.json.corrupt-*.json
+*.tmp
+logs/
+sportkanban.log
+.write-check
+data/
+.data-*/
+.runtime-data/
+SPORTKANBAN_DATA/
+
+# Документы и архивы, создаваемые при сборке
+*.zip
+*.7z
+~$*.docx
+~$*.xlsx
+~$*.pptx
+*.tmp.docx
+*.pdf.tmp
+
+# Прочее
+*.log
+*.bak
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.swp
+*~
+.idea/
+.vscode/

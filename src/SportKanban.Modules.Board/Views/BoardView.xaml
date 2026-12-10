@@ -1,0 +1,297 @@
+<UserControl x:Class="SportKanban.Modules.Board.Views.BoardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:prism="http://prismlibrary.com/"
+             xmlns:behaviors="clr-namespace:SportKanban.Modules.Board.Behaviors"
+             xmlns:vm="clr-namespace:SportKanban.Modules.Board.ViewModels"
+             mc:Ignorable="d"
+             d:DesignHeight="820"
+             d:DesignWidth="1480"
+             prism:ViewModelLocator.AutoWireViewModel="True">
+
+    <!-- Представление канбан-доски тренировок. Содержит панель инструментов
+         с поиском и фильтрами, пять колонок и карточки тренировок.
+         Логика полностью находится в модели представления. -->
+
+    <Grid Margin="16,12,16,10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Панель инструментов доски -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SurfaceBrush}"
+                CornerRadius="14"
+                Padding="16,12"
+                Margin="0,0,0,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0">
+                    <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <TextBlock Text="Канбан-доска тренировок"
+                                   FontSize="19"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="Планируйте занятия и перемещайте карточки между колонками"
+                                   FontSize="11"
+                                   Margin="0,2,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Right"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <Grid Width="220" Margin="0,0,8,0">
+                            <TextBox AutomationProperties.AutomationId="SearchBox"
+                                     Style="{DynamicResource SearchTextBoxStyle}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="Поиск тренировки"
+                                       Style="{DynamicResource WatermarkTextStyle}"
+                                       Visibility="{Binding SearchText, Converter={StaticResource StringEmptyToVisibility}}" />
+                        </Grid>
+
+                        <ComboBox Width="170"
+                                  AutomationProperties.AutomationId="SportFilter"
+                                  Margin="0,0,8,0"
+                                  Style="{DynamicResource FilterComboBoxStyle}"
+                                  ItemsSource="{Binding SportFilters}"
+                                  SelectedItem="{Binding SelectedSportFilter}"
+                                  DisplayMemberPath="Title" />
+
+                        <ComboBox Width="190"
+                                  AutomationProperties.AutomationId="IntensityFilter"
+                                  Margin="0,0,8,0"
+                                  Style="{DynamicResource FilterComboBoxStyle}"
+                                  ItemsSource="{Binding IntensityFilters}"
+                                  SelectedItem="{Binding SelectedIntensityFilter}"
+                                  DisplayMemberPath="Title" />
+
+                        <Button Content="Сбросить"
+                                AutomationProperties.AutomationId="ResetFiltersButton"
+                                Command="{Binding ResetFiltersCommand}"
+                                Style="{DynamicResource SecondaryButtonStyle}"
+                                Margin="0,0,8,0" />
+
+                        <Button Content="+ Новая тренировка"
+                                AutomationProperties.AutomationId="NewTrainingButton"
+                                Command="{Binding CreateTrainingCommand}"
+                                Style="{DynamicResource PrimaryButtonStyle}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <DockPanel Grid.Row="1" Margin="0,10,0,0">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="{Binding StatusSummary}"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding ProgressText}"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Margin="8,0,0,0"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <ProgressBar Height="6"
+                                 Margin="16,0,8,0"
+                                 Maximum="100"
+                                 Value="{Binding ProgressPercent, Mode=OneWay}"
+                                 Style="{DynamicResource SlimProgressBarStyle}"
+                                 VerticalAlignment="Center" />
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <!-- Сообщения о пустом плане и о пустом результате фильтрации -->
+        <StackPanel Grid.Row="1">
+            <Border Background="#E8F1FB"
+                    CornerRadius="10"
+                    Padding="12,8"
+                    Margin="6,0,6,8"
+                    Visibility="{Binding HasNoTrainings, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="В плане пока нет тренировок. Нажмите «+» в колонке или кнопку «Новая тренировка», чтобы создать первую запись."
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <Border Background="#FFF6E5"
+                    CornerRadius="10"
+                    Padding="12,8"
+                    Margin="6,0,6,8"
+                    Visibility="{Binding IsFilterEmpty, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="По заданным условиям ничего не найдено. Измените запрос или сбросьте фильтры."
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="#B06A00" />
+            </Border>
+        </StackPanel>
+
+        <!-- Пять колонок канбан-доски -->
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Columns}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="5" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:BoardColumnViewModel}">
+                    <Border Style="{StaticResource BoardColumnBorderStyle}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top"
+                                    Height="44"
+                                    CornerRadius="13,13,0,0"
+                                    Background="{Binding Status, Converter={StaticResource EnumToBrushConverter}, ConverterParameter=Status}">
+                                <Grid Margin="12,0,8,0">
+                                    <TextBlock Text="{Binding Title}"
+                                               FontSize="13"
+                                               Foreground="White"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,0,78,0" />
+                                    <StackPanel Orientation="Horizontal"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center">
+                                        <Border Background="#40FFFFFF"
+                                                CornerRadius="8"
+                                                Padding="7,1"
+                                                Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding CountText}"
+                                                       FontSize="11"
+                                                       Foreground="White" />
+                                        </Border>
+                                        <Button Content="+"
+                                                AutomationProperties.AutomationId="ColumnAddButton"
+                                                AutomationProperties.Name="Добавить тренировку в колонку"
+                                                Command="{Binding AddCommand}"
+                                                Style="{StaticResource ColumnAddButtonStyle}"
+                                                ToolTip="Создать тренировку в этой колонке" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Grid>
+                                <ListBox ItemsSource="{Binding Items}"
+                                         Style="{StaticResource ColumnListBoxStyle}"
+                                         behaviors:KanbanDragDropBehavior.IsEnabled="True">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:TrainingCardViewModel}">
+                                            <Border Style="{StaticResource TrainingCardBorderStyle}">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <Border DockPanel.Dock="Left"
+                                                                Style="{StaticResource CardChipStyle}"
+                                                                Background="{Binding Sport, Converter={StaticResource EnumToBrushConverter}, ConverterParameter=Sport}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding SportGlyph}"
+                                                                           FontFamily="Segoe UI Emoji"
+                                                                           FontSize="10"
+                                                                           Foreground="White"
+                                                                           Margin="0,0,3,0" />
+                                                                <TextBlock Text="{Binding SportTitle}"
+                                                                           Style="{StaticResource CardChipTextStyle}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Button DockPanel.Dock="Right"
+                                                                Content="✕"
+                                                                Command="{Binding DeleteCommand}"
+                                                                Style="{StaticResource CardDeleteButtonStyle}"
+                                                                HorizontalAlignment="Right"
+                                                                ToolTip="Удалить тренировку" />
+                                                        <Border Style="{StaticResource CardChipStyle}"
+                                                                Background="{Binding Priority, Converter={StaticResource EnumToBrushConverter}, ConverterParameter=Priority}"
+                                                                HorizontalAlignment="Left">
+                                                            <TextBlock Text="{Binding PriorityTitle}"
+                                                                       Style="{StaticResource CardChipTextStyle}" />
+                                                        </Border>
+                                                    </DockPanel>
+
+                                                    <TextBlock Text="{Binding Title}"
+                                                               Style="{StaticResource CardTitleStyle}" />
+
+                                                    <TextBlock Text="{Binding Description}"
+                                                               Style="{StaticResource CardSecondaryTextStyle}"
+                                                               Visibility="{Binding Description, Converter={StaticResource StringToVisibility}}" />
+
+                                                    <WrapPanel Margin="0,2,0,2">
+                                                        <TextBlock Text="{Binding DateText}"
+                                                                   Style="{StaticResource CardInfoTextStyle}" />
+                                                        <TextBlock Text="{Binding DurationText}"
+                                                                   Style="{StaticResource CardInfoTextStyle}" />
+                                                    </WrapPanel>
+
+                                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                                                        <Border Style="{StaticResource CardChipStyle}"
+                                                                Background="{Binding Intensity, Converter={StaticResource EnumToBrushConverter}, ConverterParameter=Intensity}">
+                                                            <TextBlock Text="{Binding IntensityTitle}"
+                                                                       Style="{StaticResource CardChipTextStyle}" />
+                                                        </Border>
+                                                        <Border Style="{StaticResource CardChipStyle}"
+                                                                Background="#FBE0DE"
+                                                                Visibility="{Binding IsOverdue, Converter={StaticResource BoolToVisibility}}">
+                                                            <TextBlock Text="просрочено"
+                                                                       FontSize="10"
+                                                                       Foreground="#C0392B" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding StrengthText}"
+                                                                   Style="{StaticResource CardInfoTextStyle}"
+                                                                   VerticalAlignment="Center"
+                                                                   Visibility="{Binding StrengthText, Converter={StaticResource StringToVisibility}}" />
+                                                    </StackPanel>
+
+                                                    <TextBlock Text="{Binding NotesPreview}"
+                                                               Style="{StaticResource CardSecondaryTextStyle}"
+                                                               MaxHeight="16"
+                                                               Foreground="#94A3B8"
+                                                               Visibility="{Binding NotesPreview, Converter={StaticResource StringToVisibility}}" />
+
+                                                    <Border Height="1"
+                                                            Margin="0,4,0,6"
+                                                            Background="{DynamicResource DividerBrush}" />
+
+                                                    <DockPanel>
+                                                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                                            <Button Content="◀"
+                                                                    Command="{Binding MoveLeftCommand}"
+                                                                    Style="{StaticResource CardButtonStyle}"
+                                                                    ToolTip="Переместить в предыдущую колонку" />
+                                                            <Button Content="▶"
+                                                                    Command="{Binding MoveRightCommand}"
+                                                                    Style="{StaticResource CardButtonStyle}"
+                                                                    ToolTip="Переместить в следующую колонку" />
+                                                        </StackPanel>
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                            <Button Content="Подробнее"
+                                                                    Command="{Binding DetailsCommand}"
+                                                                    Style="{StaticResource CardButtonStyle}"
+                                                                    ToolTip="Открыть подробную информацию" />
+                                                            <Button Content="Изменить"
+                                                                    Command="{Binding EditCommand}"
+                                                                    Style="{StaticResource CardButtonStyle}"
+                                                                    ToolTip="Изменить тренировку" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <TextBlock Text="{Binding EmptyHint}"
+                                           Style="{StaticResource EmptyColumnHintStyle}"
+                                           VerticalAlignment="Top"
+                                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</UserControl>

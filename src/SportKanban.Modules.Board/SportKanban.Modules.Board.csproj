@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Модуль Prism «Доска»: представление канбан-доски из пяти колонок,
+       модели представления карточек и колонок, поведение drag-and-drop,
+       конвертеры значений и словарь ресурсов модуля. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SportKanban.Modules.Board</RootNamespace>
+    <AssemblyName>SportKanban.Modules.Board</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.Wpf" Version="9.0.537" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SportKanban.Core\SportKanban.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,21 @@
+﻿<prism:PrismApplication x:Class="SportKanban.Desktop.App"
+                        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:prism="http://prismlibrary.com/">
+
+    <!-- Точка входа приложения. Ресурсы темы оболочки и словари ресурсов
+         модулей объединяются в одном месте, поэтому стили модулей доступны
+         всем представлениям приложения. -->
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Generic.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/SportKanban.Modules.Board;component/Themes/BoardTheme.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/SportKanban.Modules.Workouts;component/Themes/TrainingTheme.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/SportKanban.Modules.Statistics;component/Themes/StatisticsTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+</prism:PrismApplication>

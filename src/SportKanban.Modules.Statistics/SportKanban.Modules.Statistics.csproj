@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Модуль Prism «Статистика»: отдельное представление аналитики
+       тренировочного процесса, подписанное на событие изменения данных. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SportKanban.Modules.Statistics</RootNamespace>
+    <AssemblyName>SportKanban.Modules.Statistics</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.Wpf" Version="9.0.537" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SportKanban.Core\SportKanban.Core.csproj" />
+  </ItemGroup>
+
+</Project>

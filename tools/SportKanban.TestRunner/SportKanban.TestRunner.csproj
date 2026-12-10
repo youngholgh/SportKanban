@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Консольный запуск модульных проверок бизнес-логики.
+       Позволяет выполнить набор тестов без Visual Studio и без хоста VSTest,
+       например на компьютере без установленной среды тестирования. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SportKanban.TestRunner</RootNamespace>
+    <AssemblyName>SportKanban.TestRunner</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\tests\SportKanban.Tests\SportKanban.Tests.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,122 @@
+<Window x:Class="SportKanban.Desktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:prism="http://prismlibrary.com/"
+        xmlns:core="clr-namespace:SportKanban.Core.Constants;assembly=SportKanban.Core"
+        mc:Ignorable="d"
+        Title="Канбан-доска Спорт"
+        Height="940"
+        Width="1560"
+        MinHeight="700"
+        MinWidth="1200"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        prism:ViewModelLocator.AutoWireViewModel="True">
+
+    <!-- Главное окно приложения (оболочка). Содержит заголовок с навигацией,
+         основную область для представлений модулей, строку состояния
+         и область всплывающих уведомлений. -->
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Заголовок окна с навигацией и командами работы с файлом -->
+        <Border Grid.Row="0" Background="{DynamicResource TitleBarBrush}" Padding="18,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource NavButtonActiveBrush}">
+                        <TextBlock Text="С"
+                                   FontSize="16"
+                                   Foreground="White"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="10,0,20,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ApplicationTitle}"
+                                   FontSize="14"
+                                   Foreground="White" />
+                        <TextBlock Text="{Binding ApplicationSubtitle}"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource TitleBarSubtleBrush}" />
+                    </StackPanel>
+                    <ToggleButton Content="Доска"
+                                  AutomationProperties.AutomationId="NavBoard"
+                                  Style="{DynamicResource NavToggleStyle}"
+                                  IsChecked="{Binding IsBoardActive, Mode=OneWay}"
+                                  Command="{Binding ShowBoardCommand}" />
+                    <ToggleButton Content="Статистика"
+                                  AutomationProperties.AutomationId="NavStatistics"
+                                  Style="{DynamicResource NavToggleStyle}"
+                                  IsChecked="{Binding IsStatisticsActive, Mode=OneWay}"
+                                  Command="{Binding ShowStatisticsCommand}" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Button Content="Открыть…"
+                            AutomationProperties.AutomationId="OpenButton"
+                            Style="{DynamicResource TitleBarButtonStyle}"
+                            Command="{Binding OpenCommand}"
+                            ToolTip="Открыть другой файл плана тренировок" />
+                    <Button Content="Сохранить"
+                            AutomationProperties.AutomationId="SaveButton"
+                            Style="{DynamicResource TitleBarButtonStyle}"
+                            Command="{Binding SaveCommand}"
+                            ToolTip="Сохранить план в текущий файл" />
+                    <Button Content="Сохранить как…"
+                            AutomationProperties.AutomationId="SaveAsButton"
+                            Style="{DynamicResource TitleBarButtonStyle}"
+                            Command="{Binding SaveAsCommand}"
+                            ToolTip="Сохранить план в новый файл" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Основная область: сюда модули размещают свои представления -->
+        <ContentControl Grid.Row="1"
+                        prism:RegionManager.RegionName="{x:Static core:RegionNames.MainRegion}" />
+
+        <!-- Строка состояния -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="18,6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding SavedStateText}"
+                           FontSize="11"
+                           Margin="16,0,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock DockPanel.Dock="Left"
+                           Text="{Binding StatusText}"
+                           FontSize="11"
+                           Margin="0,0,16,0"
+                           Foreground="{DynamicResource AccentBrush}" />
+                <TextBlock Text="{Binding StorageInfo}"
+                           FontSize="11"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </DockPanel>
+        </Border>
+
+        <!-- Область всплывающих уведомлений -->
+        <ContentControl Grid.RowSpan="3"
+                        prism:RegionManager.RegionName="{x:Static core:RegionNames.NotificationRegion}"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Margin="0,0,24,40"
+                        IsHitTestVisible="False" />
+    </Grid>
+</Window>

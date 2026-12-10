@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Сервисный слой: хранение данных в JSON-файле, бизнес-логика работы
+       с тренировками, проверка корректности данных, уведомления,
+       журналирование и расчёт статистики. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SportKanban.Services</RootNamespace>
+    <AssemblyName>SportKanban.Services</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.Wpf" Version="9.0.537" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SportKanban.Core\SportKanban.Core.csproj" />
+  </ItemGroup>
+
+</Project>

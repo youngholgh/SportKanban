@@ -42,6 +42,8 @@ public sealed class StatisticsViewModel : BindableBase
     private readonly IStatisticsService _statisticsService;
     private StatisticsReport _report = StatisticsReport.Empty;
     private string _errorMessage = string.Empty;
+    private DateTime? _periodStart;
+    private DateTime? _periodEnd;
 
     /// <summary>Создание модели представления статистики.</summary>
     public StatisticsViewModel(
@@ -57,6 +59,7 @@ public sealed class StatisticsViewModel : BindableBase
         }
 
         RefreshCommand = new DelegateCommand(Refresh);
+        ResetPeriodCommand = new DelegateCommand(ResetPeriod);
 
         eventAggregator
             .GetEvent<TrainingsChangedEvent>()
@@ -75,6 +78,10 @@ public sealed class StatisticsViewModel : BindableBase
             {
                 RaisePropertyChanged(nameof(KpiCards));
                 RaisePropertyChanged(nameof(HasData));
+                RaisePropertyChanged(nameof(ShowEmptyState));
+                RaisePropertyChanged(nameof(BySport));
+                RaisePropertyChanged(nameof(ByIntensity));
+                RaisePropertyChanged(nameof(ByStatus));
             }
         }
     }
@@ -101,6 +108,36 @@ public sealed class StatisticsViewModel : BindableBase
     /// <summary>Признак наличия данных для отображения.</summary>
     public bool HasData => _report.TotalCount > 0;
 
+    public bool ShowEmptyState => !HasData && !HasError;
+
+    public string EmptyStateText => Period.HasBounds
+        ? "В выбранном периоде нет тренировок с плановой датой."
+        : "Показатели появятся, когда в плане будет хотя бы одна тренировка.";
+
+    public DateTime? PeriodStart
+    {
+        get => _periodStart;
+        set
+        {
+            if (SetProperty(ref _periodStart, value))
+            {
+                Refresh();
+            }
+        }
+    }
+
+    public DateTime? PeriodEnd
+    {
+        get => _periodEnd;
+        set
+        {
+            if (SetProperty(ref _periodEnd, value))
+            {
+                Refresh();
+            }
+        }
+    }
+
     /// <summary>Распределение по видам спорта.</summary>
     public IReadOnlyList<SportShare> BySport => _report.BySport;
 
@@ -119,6 +156,7 @@ public sealed class StatisticsViewModel : BindableBase
             if (SetProperty(ref _errorMessage, value))
             {
                 RaisePropertyChanged(nameof(HasError));
+                RaisePropertyChanged(nameof(ShowEmptyState));
             }
         }
     }
@@ -129,23 +167,45 @@ public sealed class StatisticsViewModel : BindableBase
     /// <summary>Команда обновления показателей.</summary>
     public DelegateCommand RefreshCommand { get; }
 
+    public DelegateCommand ResetPeriodCommand { get; }
+
+    private TrainingDateRange Period => new(ToDate(_periodStart), ToDate(_periodEnd));
+
+    private static DateOnly? ToDate(DateTime? value) =>
+        value.HasValue ? DateOnly.FromDateTime(value.Value) : null;
+
+    private void ResetPeriod()
+    {
+        SetProperty(ref _periodStart, null, nameof(PeriodStart));
+        SetProperty(ref _periodEnd, null, nameof(PeriodEnd));
+        Refresh();
+    }
+
     private void Refresh()
     {
+        RaisePropertyChanged(nameof(EmptyStateText));
+        var period = Period;
+        if (!period.IsValid)
+        {
+            Report = StatisticsReport.Empty;
+            ErrorMessage = "Начало периода не может быть позже его окончания.";
+            return;
+        }
+
         try
         {
             var trainings = _trainingService.GetAll();
-            Report = _statisticsService.Build(trainings);
+            Report = _statisticsService.Build(trainings, period);
             ErrorMessage = string.Empty;
-            RaisePropertyChanged(nameof(BySport));
-            RaisePropertyChanged(nameof(ByIntensity));
-            RaisePropertyChanged(nameof(ByStatus));
         }
         catch (TrainingStorageException exception)
         {
+            Report = StatisticsReport.Empty;
             ErrorMessage = exception.Message;
         }
         catch (Exception exception)
         {
+            Report = StatisticsReport.Empty;
             ErrorMessage = AppMessages.OperationFailed + " " + exception.Message;
         }
     }

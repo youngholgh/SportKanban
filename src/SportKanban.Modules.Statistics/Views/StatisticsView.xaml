@@ -26,23 +26,41 @@
                     CornerRadius="14"
                     Padding="16,12"
                     Margin="0,0,0,10">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-                        <TextBlock Text="Статистика тренировочного плана"
-                                   FontSize="19"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <TextBlock Text="Показатели рассчитываются по данным канбан-доски и обновляются автоматически"
-                                   FontSize="11"
-                                   Margin="0,2,0,0"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <TextBlock Text="Статистика тренировочного плана"
+                                       FontSize="19"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="Показатели рассчитываются по данным канбан-доски и обновляются автоматически"
+                                       FontSize="11"
+                                       Margin="0,2,0,0"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button DockPanel.Dock="Right"
+                                Content="Обновить"
+                                Command="{Binding RefreshCommand}"
+                                Style="{DynamicResource SecondaryButtonStyle}"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center" />
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="По плановой дате с" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <DatePicker Width="136" Language="ru-RU" VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="StatisticsPeriodStart"
+                                    AutomationProperties.Name="Начало периода"
+                                    SelectedDate="{Binding PeriodStart}" />
+                        <TextBlock Text="по" VerticalAlignment="Center" Margin="8,0" />
+                        <DatePicker Width="136" Language="ru-RU" VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="StatisticsPeriodEnd"
+                                    AutomationProperties.Name="Конец периода"
+                                    SelectedDate="{Binding PeriodEnd}" />
+                        <Button Content="Сбросить период" Margin="12,0,0,0"
+                                AutomationProperties.AutomationId="StatisticsResetPeriod"
+                                Command="{Binding ResetPeriodCommand}"
+                                Style="{DynamicResource SecondaryButtonStyle}" />
                     </StackPanel>
-                    <Button DockPanel.Dock="Right"
-                            Content="Обновить"
-                            Command="{Binding RefreshCommand}"
-                            Style="{DynamicResource SecondaryButtonStyle}"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center" />
-                </DockPanel>
+                </StackPanel>
             </Border>
 
             <!-- Сообщения об отсутствии данных и об ошибке -->
@@ -61,8 +79,8 @@
                         CornerRadius="10"
                         Padding="12,8"
                         Margin="0,0,0,10"
-                        Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                    <TextBlock Text="Показатели появятся, когда в плане будет хотя бы одна тренировка."
+                        Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="{Binding EmptyStateText}"
                                FontSize="12"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource AccentBrush}" />

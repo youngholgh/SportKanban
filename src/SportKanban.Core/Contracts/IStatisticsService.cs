@@ -8,6 +8,6 @@ namespace SportKanban.Core.Contracts;
 /// </summary>
 public interface IStatisticsService
 {
-    /// <summary>Строит отчёт по переданному набору тренировок.</summary>
-    StatisticsReport Build(IReadOnlyCollection<Training> trainings);
+    /// <summary>Строит отчёт по тренировкам за период или по всему плану.</summary>
+    StatisticsReport Build(IReadOnlyCollection<Training> trainings, TrainingDateRange period = default);
 }

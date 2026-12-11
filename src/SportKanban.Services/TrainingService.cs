@@ -18,7 +18,7 @@ public sealed class TrainingService : ITrainingService
     private readonly ITrainingValidator _validator;
     private readonly IEventAggregator _eventAggregator;
     private readonly IAppLogger _logger;
-    private readonly List<Training> _trainings = new();
+    private List<Training> _trainings = new();
     private readonly object _sync = new();
 
     private bool _initialized;
@@ -93,8 +93,8 @@ public sealed class TrainingService : ITrainingService
             stored.Order = NextOrder(stored.Status);
             ApplyCompletionDate(stored, previousStatus: null);
 
-            _trainings.Add(stored);
-            Persist();
+            var trainings = new List<Training>(_trainings) { stored };
+            PersistChanges(trainings);
         }
 
         RaiseChanged(TrainingChangeKind.Added, stored.Id);
@@ -131,10 +131,10 @@ public sealed class TrainingService : ITrainingService
             }
 
             ApplyCompletionDate(updated, previousStatus);
-            var index = _trainings.IndexOf(existing);
-            _trainings[index] = updated;
-            NormalizeOrder();
-            Persist();
+            var trainings = CopyTrainings();
+            trainings[_trainings.IndexOf(existing)] = updated;
+            NormalizeOrder(trainings);
+            PersistChanges(trainings);
             stored = updated;
         }
 
@@ -157,9 +157,10 @@ public sealed class TrainingService : ITrainingService
                 return;
             }
 
-            _trainings.Remove(removed);
-            NormalizeOrder();
-            Persist();
+            var trainings = CopyTrainings();
+            trainings.RemoveAt(_trainings.IndexOf(removed));
+            NormalizeOrder(trainings);
+            PersistChanges(trainings);
         }
 
         RaiseChanged(TrainingChangeKind.Deleted, id);
@@ -173,14 +174,16 @@ public sealed class TrainingService : ITrainingService
 
         lock (_sync)
         {
-            var training = _trainings.FirstOrDefault(item => item.Id == id);
-            if (training == null)
+            var sourceIndex = _trainings.FindIndex(item => item.Id == id);
+            if (sourceIndex < 0)
             {
                 return;
             }
 
+            var trainings = CopyTrainings();
+            var training = trainings[sourceIndex];
             var previousStatus = training.Status;
-            var targetItems = _trainings
+            var targetItems = trainings
                 .Where(item => item.Status == targetStatus && item.Id != id)
                 .OrderBy(item => item.Order)
                 .ToList();
@@ -208,8 +211,8 @@ public sealed class TrainingService : ITrainingService
                 targetItems[index].Order = index;
             }
 
-            NormalizeOrder();
-            Persist();
+            NormalizeOrder(trainings);
+            PersistChanges(trainings);
         }
 
         RaiseChanged(TrainingChangeKind.Moved, id);
@@ -221,7 +224,7 @@ public sealed class TrainingService : ITrainingService
         EnsureInitialized();
         lock (_sync)
         {
-            Persist();
+            Persist(_trainings);
         }
     }
 
@@ -236,8 +239,17 @@ public sealed class TrainingService : ITrainingService
         EnsureInitialized();
         lock (_sync)
         {
+            var previousPath = _repository.StoragePath;
             _repository.StoragePath = Path.GetFullPath(storagePath);
-            Persist();
+            try
+            {
+                Persist(_trainings);
+            }
+            catch
+            {
+                _repository.StoragePath = previousPath;
+                throw;
+            }
         }
 
         RaiseChanged(TrainingChangeKind.StorageChanged);
@@ -262,20 +274,20 @@ public sealed class TrainingService : ITrainingService
             var result = _repository.Load();
             _trainings.Clear();
             _trainings.AddRange(result.Trainings);
-            NormalizeOrder();
+            NormalizeOrder(_trainings);
             _initialized = true;
 
             if (result.FileWasMissing)
             {
                 warnings.Add(AppMessages.FirstRunInfo);
-                Persist();
+                Persist(_trainings);
             }
             else if (result.UsedBackup)
             {
                 // Данные взяты из резервной копии: восстанавливаем основной файл,
                 // чтобы следующие запуски работали с корректным файлом.
                 warnings.Add(result.Warning);
-                Persist();
+                Persist(_trainings);
             }
             else if (!string.IsNullOrWhiteSpace(result.Warning))
             {
@@ -330,11 +342,13 @@ public sealed class TrainingService : ITrainingService
             .DefaultIfEmpty(-1)
             .Max() + 1;
 
-    private void NormalizeOrder()
+    private List<Training> CopyTrainings() => _trainings.Select(training => training.Copy()).ToList();
+
+    private static void NormalizeOrder(IReadOnlyCollection<Training> trainings)
     {
         foreach (var status in TrainingLookups.StatusOrder)
         {
-            var items = _trainings
+            var items = trainings
                 .Where(training => training.Status == status)
                 .OrderBy(training => training.Order)
                 .ThenBy(training => training.UpdatedAt)
@@ -347,11 +361,17 @@ public sealed class TrainingService : ITrainingService
         }
     }
 
-    private void Persist()
+    private void PersistChanges(List<Training> trainings)
+    {
+        Persist(trainings);
+        _trainings = trainings;
+    }
+
+    private void Persist(IReadOnlyCollection<Training> trainings)
     {
         try
         {
-            _repository.Save(_trainings);
+            _repository.Save(trainings);
             LastSavedAt = DateTime.Now;
         }
         catch (TrainingStorageException exception)

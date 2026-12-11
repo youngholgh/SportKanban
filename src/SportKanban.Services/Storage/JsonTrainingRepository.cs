@@ -105,12 +105,6 @@ public sealed class JsonTrainingRepository : ITrainingRepository
     {
         ArgumentNullException.ThrowIfNull(trainings);
 
-        var directory = Path.GetDirectoryName(StoragePath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
         var model = new TrainingFileModel
         {
             Version = 1,
@@ -123,6 +117,12 @@ public sealed class JsonTrainingRepository : ITrainingRepository
 
         try
         {
+            var directory = Path.GetDirectoryName(StoragePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
             File.WriteAllText(temporaryPath, json, new UTF8Encoding(false));
 
             if (File.Exists(StoragePath))
@@ -279,7 +279,7 @@ public sealed class JsonTrainingRepository : ITrainingRepository
                 File.Delete(path);
             }
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // Удаление временного файла не является критичным для работы приложения.
         }

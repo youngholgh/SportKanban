@@ -15,6 +15,9 @@ public interface IBoardCardActions
     /// <summary>Открыть редактирование тренировки.</summary>
     void Edit(TrainingCardViewModel card);
 
+    /// <summary>Создать новую тренировку с параметрами этой карточки.</summary>
+    void Repeat(TrainingCardViewModel card);
+
     /// <summary>Удалить тренировку.</summary>
     void Delete(TrainingCardViewModel card);
 
@@ -44,6 +47,7 @@ public sealed class TrainingCardViewModel : BindableBase
         _actions = actions ?? throw new ArgumentNullException(nameof(actions));
 
         EditCommand = new DelegateCommand(() => _actions.Edit(this));
+        RepeatCommand = new DelegateCommand(() => _actions.Repeat(this));
         DeleteCommand = new DelegateCommand(() => _actions.Delete(this));
         DetailsCommand = new DelegateCommand(() => _actions.ShowDetails(this));
         MoveLeftCommand = new DelegateCommand(() => _actions.MoveLeft(this), () => CanMoveLeft);
@@ -148,6 +152,9 @@ public sealed class TrainingCardViewModel : BindableBase
 
     /// <summary>Команда открытия редактирования.</summary>
     public DelegateCommand EditCommand { get; }
+
+    /// <summary>Команда создания тренировки по этой карточке.</summary>
+    public DelegateCommand RepeatCommand { get; }
 
     /// <summary>Команда удаления тренировки.</summary>
     public DelegateCommand DeleteCommand { get; }

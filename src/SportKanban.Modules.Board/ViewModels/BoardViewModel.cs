@@ -234,6 +234,15 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
     }
 
     /// <inheritdoc />
+    public void Repeat(TrainingCardViewModel card)
+    {
+        if (card != null)
+        {
+            SaveNewTraining(() => _editorService.CreateFrom(card.Model));
+        }
+    }
+
+    /// <inheritdoc />
     public void Delete(TrainingCardViewModel card)
     {
         if (card == null)
@@ -299,12 +308,15 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
         _ => "Выполненные тренировки появятся здесь."
     };
 
-    private void CreateTraining(TrainingStatus status)
+    private void CreateTraining(TrainingStatus status) =>
+        SaveNewTraining(() => _editorService.Create(status));
+
+    private void SaveNewTraining(Func<Training> openEditor)
     {
         ExecuteSafely(
             () =>
             {
-                var created = _editorService.Create(status);
+                var created = openEditor();
                 if (created == null)
                 {
                     return;

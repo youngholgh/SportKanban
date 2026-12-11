@@ -262,28 +262,29 @@
                                                             Margin="0,4,0,6"
                                                             Background="{DynamicResource DividerBrush}" />
 
-                                                    <DockPanel>
-                                                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                                                            <Button Content="◀"
-                                                                    Command="{Binding MoveLeftCommand}"
-                                                                    Style="{StaticResource CardButtonStyle}"
-                                                                    ToolTip="Переместить в предыдущую колонку" />
-                                                            <Button Content="▶"
-                                                                    Command="{Binding MoveRightCommand}"
-                                                                    Style="{StaticResource CardButtonStyle}"
-                                                                    ToolTip="Переместить в следующую колонку" />
-                                                        </StackPanel>
-                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                            <Button Content="Подробнее"
-                                                                    Command="{Binding DetailsCommand}"
-                                                                    Style="{StaticResource CardButtonStyle}"
-                                                                    ToolTip="Открыть подробную информацию" />
-                                                            <Button Content="Изменить"
-                                                                    Command="{Binding EditCommand}"
-                                                                    Style="{StaticResource CardButtonStyle}"
-                                                                    ToolTip="Изменить тренировку" />
-                                                        </StackPanel>
-                                                    </DockPanel>
+                                                    <WrapPanel>
+                                                        <Button Content="◀"
+                                                                Command="{Binding MoveLeftCommand}"
+                                                                Style="{StaticResource CardButtonStyle}"
+                                                                ToolTip="Переместить в предыдущую колонку" />
+                                                        <Button Content="▶"
+                                                                Command="{Binding MoveRightCommand}"
+                                                                Style="{StaticResource CardButtonStyle}"
+                                                                ToolTip="Переместить в следующую колонку" />
+                                                        <Button Content="Подробнее"
+                                                                Command="{Binding DetailsCommand}"
+                                                                Style="{StaticResource CardButtonStyle}"
+                                                                ToolTip="Открыть подробную информацию" />
+                                                        <Button Content="Изменить"
+                                                                Command="{Binding EditCommand}"
+                                                                Style="{StaticResource CardButtonStyle}"
+                                                                ToolTip="Изменить тренировку" />
+                                                        <Button Content="Повторить"
+                                                                AutomationProperties.AutomationId="RepeatTrainingButton"
+                                                                Command="{Binding RepeatCommand}"
+                                                                Style="{StaticResource CardButtonStyle}"
+                                                                ToolTip="Создать новую тренировку с этими параметрами" />
+                                                    </WrapPanel>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>

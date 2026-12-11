@@ -17,6 +17,12 @@ public interface ITrainingEditorService
     Training Create(TrainingStatus status);
 
     /// <summary>
+    /// Открывает создание новой тренировки с параметрами существующей.
+    /// Возвращает null при отмене.
+    /// </summary>
+    Training CreateFrom(Training training);
+
+    /// <summary>
     /// Открывает окно редактирования копии тренировки.
     /// Возвращает изменённую копию или null, если пользователь отказался.
     /// </summary>

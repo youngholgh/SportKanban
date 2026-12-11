@@ -45,6 +45,7 @@ public partial class App : PrismApplication
         containerRegistry.RegisterSingleton<ITrainingValidator, TrainingValidator>();
         containerRegistry.RegisterSingleton<ITrainingService, TrainingService>();
         containerRegistry.RegisterSingleton<IStatisticsService, StatisticsService>();
+        containerRegistry.RegisterSingleton<IStatisticsCsvExporter, StatisticsCsvExporter>();
         containerRegistry.RegisterSingleton<INotificationService, NotificationService>();
         containerRegistry.RegisterSingleton<IFileDialogService, FileDialogService>();
         containerRegistry.RegisterSingleton<IConfirmationService, ConfirmationService>();

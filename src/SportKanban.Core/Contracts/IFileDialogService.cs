@@ -11,4 +11,7 @@ public interface IFileDialogService
 
     /// <summary>Диалог выбора места сохранения файла данных. Возвращает null, если пользователь отказался.</summary>
     string PickDataFileToSave(string title, string suggestedFileName);
+
+    /// <summary>Диалог экспорта отчёта в CSV. Возвращает null при отмене.</summary>
+    string PickCsvFileToSave(string title, string suggestedFileName);
 }

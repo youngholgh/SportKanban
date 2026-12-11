@@ -37,12 +37,15 @@
                                        Margin="0,2,0,0"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
-                        <Button DockPanel.Dock="Right"
-                                Content="Обновить"
-                                Command="{Binding RefreshCommand}"
-                                Style="{DynamicResource SecondaryButtonStyle}"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center" />
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                            <Button Content="Обновить"
+                                    Command="{Binding RefreshCommand}"
+                                    Style="{DynamicResource SecondaryButtonStyle}" />
+                            <Button Content="Экспорт CSV" Margin="8,0,0,0"
+                                    AutomationProperties.AutomationId="StatisticsExportCsv"
+                                    Command="{Binding ExportCsvCommand}"
+                                    Style="{DynamicResource SecondaryButtonStyle}" />
+                        </StackPanel>
                     </DockPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <TextBlock Text="По плановой дате с" VerticalAlignment="Center" Margin="0,0,8,0" />

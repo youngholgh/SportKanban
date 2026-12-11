@@ -11,6 +11,7 @@ namespace SportKanban.Services;
 public sealed class FileDialogService : IFileDialogService
 {
     private const string DataFileFilter = "Данные планировщика (*.json)|*.json|Все файлы (*.*)|*.*";
+    private const string CsvFileFilter = "Таблица CSV (*.csv)|*.csv";
 
     /// <inheritdoc />
     public string PickDataFileToOpen(string title)
@@ -28,18 +29,25 @@ public sealed class FileDialogService : IFileDialogService
     }
 
     /// <inheritdoc />
-    public string PickDataFileToSave(string title, string suggestedFileName)
+    public string PickDataFileToSave(string title, string suggestedFileName) =>
+        PickFileToSave(title, string.IsNullOrWhiteSpace(suggestedFileName)
+            ? AppDataPaths.DataFileName
+            : suggestedFileName, DataFileFilter, ".json");
+
+    /// <inheritdoc />
+    public string PickCsvFileToSave(string title, string suggestedFileName) =>
+        PickFileToSave(title, suggestedFileName, CsvFileFilter, ".csv");
+
+    private static string PickFileToSave(string title, string fileName, string filter, string extension)
     {
         var dialog = new SaveFileDialog
         {
             Title = title,
-            Filter = DataFileFilter,
-            DefaultExt = ".json",
+            Filter = filter,
+            DefaultExt = extension,
             AddExtension = true,
             OverwritePrompt = true,
-            FileName = string.IsNullOrWhiteSpace(suggestedFileName)
-                ? AppDataPaths.DataFileName
-                : suggestedFileName,
+            FileName = fileName,
             InitialDirectory = GetInitialDirectory()
         };
 

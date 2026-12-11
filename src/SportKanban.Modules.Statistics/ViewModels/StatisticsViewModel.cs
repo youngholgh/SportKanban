@@ -40,6 +40,9 @@ public sealed class StatisticsViewModel : BindableBase
 {
     private readonly ITrainingService _trainingService;
     private readonly IStatisticsService _statisticsService;
+    private readonly IStatisticsCsvExporter _csvExporter;
+    private readonly IFileDialogService _fileDialogService;
+    private readonly INotificationService _notificationService;
     private StatisticsReport _report = StatisticsReport.Empty;
     private string _errorMessage = string.Empty;
     private DateTime? _periodStart;
@@ -49,10 +52,16 @@ public sealed class StatisticsViewModel : BindableBase
     public StatisticsViewModel(
         ITrainingService trainingService,
         IStatisticsService statisticsService,
+        IStatisticsCsvExporter csvExporter,
+        IFileDialogService fileDialogService,
+        INotificationService notificationService,
         IEventAggregator eventAggregator)
     {
         _trainingService = trainingService ?? throw new ArgumentNullException(nameof(trainingService));
         _statisticsService = statisticsService ?? throw new ArgumentNullException(nameof(statisticsService));
+        _csvExporter = csvExporter ?? throw new ArgumentNullException(nameof(csvExporter));
+        _fileDialogService = fileDialogService ?? throw new ArgumentNullException(nameof(fileDialogService));
+        _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
         if (eventAggregator == null)
         {
             throw new ArgumentNullException(nameof(eventAggregator));
@@ -60,6 +69,7 @@ public sealed class StatisticsViewModel : BindableBase
 
         RefreshCommand = new DelegateCommand(Refresh);
         ResetPeriodCommand = new DelegateCommand(ResetPeriod);
+        ExportCsvCommand = new DelegateCommand(ExportCsv).ObservesCanExecute(() => CanExport);
 
         eventAggregator
             .GetEvent<TrainingsChangedEvent>()
@@ -79,6 +89,7 @@ public sealed class StatisticsViewModel : BindableBase
                 RaisePropertyChanged(nameof(KpiCards));
                 RaisePropertyChanged(nameof(HasData));
                 RaisePropertyChanged(nameof(ShowEmptyState));
+                RaisePropertyChanged(nameof(CanExport));
                 RaisePropertyChanged(nameof(BySport));
                 RaisePropertyChanged(nameof(ByIntensity));
                 RaisePropertyChanged(nameof(ByStatus));
@@ -109,6 +120,8 @@ public sealed class StatisticsViewModel : BindableBase
     public bool HasData => _report.TotalCount > 0;
 
     public bool ShowEmptyState => !HasData && !HasError;
+
+    public bool CanExport => HasData && !HasError;
 
     public string EmptyStateText => Period.HasBounds
         ? "В выбранном периоде нет тренировок с плановой датой."
@@ -157,6 +170,7 @@ public sealed class StatisticsViewModel : BindableBase
             {
                 RaisePropertyChanged(nameof(HasError));
                 RaisePropertyChanged(nameof(ShowEmptyState));
+                RaisePropertyChanged(nameof(CanExport));
             }
         }
     }
@@ -169,6 +183,8 @@ public sealed class StatisticsViewModel : BindableBase
 
     public DelegateCommand ResetPeriodCommand { get; }
 
+    public DelegateCommand ExportCsvCommand { get; }
+
     private TrainingDateRange Period => new(ToDate(_periodStart), ToDate(_periodEnd));
 
     private static DateOnly? ToDate(DateTime? value) =>
@@ -179,6 +195,28 @@ public sealed class StatisticsViewModel : BindableBase
         SetProperty(ref _periodStart, null, nameof(PeriodStart));
         SetProperty(ref _periodEnd, null, nameof(PeriodEnd));
         Refresh();
+    }
+
+    private void ExportCsv()
+    {
+        var report = Report;
+        var period = Period;
+
+        try
+        {
+            var path = _fileDialogService.PickCsvFileToSave("Сохранить статистику в CSV", "Статистика тренировок.csv");
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            _csvExporter.Save(path, report, period);
+            _notificationService.Success("Статистика сохранена в CSV.");
+        }
+        catch (Exception exception)
+        {
+            _notificationService.Error("Не удалось сохранить статистику в CSV.", exception);
+        }
     }
 
     private void Refresh()

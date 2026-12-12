@@ -18,36 +18,62 @@
         FontSize="13"
         prism:ViewModelLocator.AutoWireViewModel="True">
 
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="34" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0" />
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="CaptionButtonStyle" TargetType="Button" BasedOn="{StaticResource TitleBarButtonStyle}">
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Margin" Value="0,2,2,2" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+    </Window.Resources>
+
     <!-- Главное окно приложения (оболочка). Содержит заголовок с навигацией,
          основную область для представлений модулей, строку состояния
          и область всплывающих уведомлений. -->
 
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="34" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <Border Background="{DynamicResource TitleBarBrush}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="−" Style="{StaticResource CaptionButtonStyle}"
+                        AutomationProperties.Name="Свернуть" ToolTip="Свернуть" Click="MinimizeWindow" />
+                <Button Click="ToggleWindowState">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+                            <Setter Property="Content" Value="□" />
+                            <Setter Property="ToolTip" Value="Развернуть" />
+                            <Setter Property="AutomationProperties.Name" Value="Развернуть" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                    <Setter Property="Content" Value="❐" />
+                                    <Setter Property="ToolTip" Value="Восстановить" />
+                                    <Setter Property="AutomationProperties.Name" Value="Восстановить" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="×" Style="{StaticResource CaptionButtonStyle}"
+                        AutomationProperties.Name="Закрыть" ToolTip="Закрыть" Click="CloseWindow" />
+            </StackPanel>
+        </Border>
+
         <!-- Заголовок окна с навигацией и командами работы с файлом -->
-        <Border Grid.Row="0" Background="{DynamicResource TitleBarBrush}" Padding="18,10">
+        <Border Grid.Row="1" Background="{DynamicResource TitleBarBrush}" Padding="18,10">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource NavButtonActiveBrush}">
-                        <TextBlock Text="С"
-                                   FontSize="16"
-                                   Foreground="White"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                    </Border>
-                    <StackPanel Margin="10,0,20,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding ApplicationTitle}"
-                                   FontSize="14"
-                                   Foreground="White" />
-                        <TextBlock Text="{Binding ApplicationSubtitle}"
-                                   FontSize="10"
-                                   Foreground="{DynamicResource TitleBarSubtleBrush}" />
-                    </StackPanel>
                     <ToggleButton Content="Доска"
                                   AutomationProperties.AutomationId="NavBoard"
                                   Style="{DynamicResource NavToggleStyle}"
@@ -84,11 +110,11 @@
         </Border>
 
         <!-- Основная область: сюда модули размещают свои представления -->
-        <ContentControl Grid.Row="1"
+        <ContentControl Grid.Row="2"
                         prism:RegionManager.RegionName="{x:Static core:RegionNames.MainRegion}" />
 
         <!-- Строка состояния -->
-        <Border Grid.Row="2"
+        <Border Grid.Row="3"
                 Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource DividerBrush}"
                 BorderThickness="0,1,0,0"
@@ -117,7 +143,7 @@
         </Border>
 
         <!-- Область всплывающих уведомлений -->
-        <ContentControl Grid.RowSpan="3"
+        <ContentControl Grid.RowSpan="4"
                         prism:RegionManager.RegionName="{x:Static core:RegionNames.NotificationRegion}"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"

@@ -69,3 +69,56 @@ dotnet test SportKanban.sln
 | `SportKanban.Tests` | Автоматические тесты |
 
 Проект выполнен в рамках курсовой работы по дисциплине «C#-программирование».
+
+## Совместная работа над репозиторием
+
+Адрес репозитория: `https://github.com/youngholgh/SportKanban`.
+
+Что нужно каждому участнику: Windows 10/11, .NET SDK 8.0, Visual Studio 2022 версии 17.8 или новее
+с рабочей нагрузкой «Разработка классических приложений .NET» (подойдёт и JetBrains Rider).
+Доступ выдаётся приглашением в разделе `Settings` → `Collaborators` с ролью `Write`.
+
+### Первое клонирование
+
+```powershell
+git config --global user.name "Имя Фамилия"
+git config --global user.email "почта@example.com"
+git clone https://github.com/youngholgh/SportKanban.git
+cd SportKanban
+dotnet restore
+dotnet build
+```
+
+Адрес почты в `git config` должен совпадать с подтверждённым в учётной записи GitHub,
+иначе коммиты не связываются с профилем.
+
+### Порядок ежедневной работы
+
+```powershell
+git switch main
+git pull --ff-only
+git switch -c feature/korotkoe-imya
+# правки, сборка, проверки
+git add -p
+git commit -m "Краткое описание изменения"
+git push -u origin feature/korotkoe-imya
+```
+
+После отправки ветки на GitHub открывается запрос на слияние в `main`, его просматривает
+и сливает второй участник. Прямые коммиты в `main` не выполняются.
+
+### Договорённости, чтобы не мешать друг другу
+
+- перед началом работы выполнять `git pull`;
+- одна задача — одна ветка, ветка живёт недолго;
+- каталоги `bin`, `obj`, `.vs`, база данных и журнал в репозиторий не попадают;
+- файл решения `SportKanban.sln` не редактируется вручную: проекты добавляются через Visual Studio;
+- перед отправкой изменений выполняется `dotnet build`, сборка должна проходить без ошибок;
+- пересекающиеся по файлам задачи распределяются между участниками заранее.
+
+### Частые затруднения
+
+- `fatal: Authentication failed` — вместо пароля нужен вход через браузер (Git Credential Manager)
+  или токен доступа;
+- конфликт при `git pull` разрешается вручную, после чего выполняются `git add` и `git commit`;
+- проект не собирается после клонирования — проверить версию SDK командой `dotnet --list-sdks`.

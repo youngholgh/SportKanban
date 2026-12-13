@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Сервисный слой: хранение данных в JSON-файле, бизнес-логика работы
+  <!-- Сервисный слой: хранение данных в SQLite, бизнес-логика работы
        с тренировками, проверка корректности данных, уведомления,
        журналирование и расчёт статистики. -->
   <PropertyGroup>
@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.28" />
     <PackageReference Include="Prism.Wpf" Version="9.0.537" />
   </ItemGroup>
 

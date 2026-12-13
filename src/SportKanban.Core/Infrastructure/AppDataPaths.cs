@@ -22,6 +22,9 @@ public static class AppDataPaths
     /// <summary>Имя файла с данными тренировок.</summary>
     public const string DataFileName = "trainings.json";
 
+    /// <summary>Имя базы данных по умолчанию.</summary>
+    public const string DatabaseFileName = "sportkanban.db";
+
     /// <summary>Имя каталога приложения в профиле пользователя.</summary>
     public const string ApplicationDirectoryName = "SportKanban";
 
@@ -32,6 +35,9 @@ public static class AppDataPaths
 
     /// <summary>Путь к файлу данных тренировок по умолчанию.</summary>
     public static string TrainingsFile => Path.Combine(DataDirectory, DataFileName);
+
+    /// <summary>Путь к базе данных тренировок по умолчанию.</summary>
+    public static string DatabaseFile => Path.Combine(DataDirectory, DatabaseFileName);
 
     /// <summary>Каталог журналов.</summary>
     public static string LogDirectory => Path.Combine(DataDirectory, "logs");

@@ -144,6 +144,35 @@ public sealed class JsonTrainingRepository : ITrainingRepository
         }
     }
 
+    /// <summary>Читает старый план и его резервную копию без изменения исходных файлов.</summary>
+    public TrainingStorageResult LoadForImport(bool allowMissingMainFile = false)
+    {
+        try
+        {
+            return ReadFile(StoragePath);
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidDataException or FormatException ||
+                                          allowMissingMainFile && exception is FileNotFoundException)
+        {
+            var backup = TryLoadBackup();
+            if (backup != null)
+            {
+                return new TrainingStorageResult
+                {
+                    Trainings = backup,
+                    UsedBackup = true,
+                    Warning = AppMessages.BackupRestored(BackupPath)
+                };
+            }
+
+            throw new TrainingStorageException(AppMessages.LoadFailed(StoragePath), StoragePath, exception);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            throw new TrainingStorageException(AppMessages.LoadFailed(StoragePath), StoragePath, exception);
+        }
+    }
+
     private TrainingStorageResult ReadFile(string path)
     {
         var json = File.ReadAllText(path, Encoding.UTF8);

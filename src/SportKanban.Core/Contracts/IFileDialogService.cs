@@ -10,7 +10,7 @@ public interface IFileDialogService
     string PickDataFileToOpen(string title);
 
     /// <summary>Диалог выбора места сохранения файла данных. Возвращает null, если пользователь отказался.</summary>
-    string PickDataFileToSave(string title, string suggestedFileName);
+    string PickDataFileToSave(string title, string suggestedFileName, bool databaseOnly = false);
 
     /// <summary>Диалог экспорта отчёта в CSV. Возвращает null при отмене.</summary>
     string PickCsvFileToSave(string title, string suggestedFileName);

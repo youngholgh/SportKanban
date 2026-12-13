@@ -4,6 +4,7 @@ using SportKanban.Core.Contracts;
 using SportKanban.Core.Events;
 using SportKanban.Core.Infrastructure;
 using SportKanban.Core.Models;
+using SportKanban.Services.Storage;
 
 namespace SportKanban.Services;
 
@@ -257,6 +258,69 @@ public sealed class TrainingService : ITrainingService
     }
 
     /// <inheritdoc />
+    public string ImportJson(string sourcePath, string destinationPath)
+    {
+        var source = new JsonTrainingRepository(_logger, sourcePath);
+        var result = source.LoadForImport();
+        var trainings = result.Trainings.ToList();
+        NormalizeOrder(trainings);
+
+        var path = Path.GetFullPath(destinationPath);
+        var directory = Path.GetDirectoryName(path);
+        var temporaryPath = Path.Combine(directory, $".{Guid.NewGuid():N}.db");
+
+        lock (_sync)
+        {
+            var previousPath = _repository.StoragePath;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    throw new TrainingStorageException("Для импорта выберите новое имя файла базы данных.", path);
+                }
+
+                _repository.StoragePath = temporaryPath;
+                _repository.Save(trainings);
+                File.Move(temporaryPath, path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                throw new TrainingStorageException($"Не удалось создать базу данных {path}.", path, exception);
+            }
+            finally
+            {
+                _repository.StoragePath = previousPath;
+                TryRemoveTemporaryPlan(temporaryPath);
+            }
+
+            _repository.StoragePath = path;
+            _trainings = trainings;
+            _initialized = true;
+            LastSavedAt = DateTime.Now;
+            StartupWarnings = Array.Empty<string>();
+        }
+
+        RaiseChanged(TrainingChangeKind.StorageChanged);
+        return result.Warning;
+    }
+
+    /// <inheritdoc />
+    public void ExportJson(string destinationPath)
+    {
+        EnsureInitialized();
+        lock (_sync)
+        {
+            var path = Path.GetFullPath(destinationPath);
+            if (string.Equals(path, StoragePath, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new TrainingStorageException("Для экспорта выберите отдельный JSON-файл.", path);
+            }
+
+            new JsonTrainingRepository(_logger, path).Save(_trainings);
+        }
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<string> Reload(string storagePath = null)
     {
         var pathChanged = false;
@@ -264,6 +328,7 @@ public sealed class TrainingService : ITrainingService
 
         lock (_sync)
         {
+            var previousPath = _repository.StoragePath;
             if (!string.IsNullOrWhiteSpace(storagePath))
             {
                 var newPath = Path.GetFullPath(storagePath);
@@ -271,34 +336,52 @@ public sealed class TrainingService : ITrainingService
                 _repository.StoragePath = newPath;
             }
 
-            var result = _repository.Load();
-            _trainings.Clear();
-            _trainings.AddRange(result.Trainings);
-            NormalizeOrder(_trainings);
-            _initialized = true;
+            try
+            {
+                var result = _repository.Load();
+                var trainings = result.Trainings.ToList();
+                NormalizeOrder(trainings);
 
-            if (result.FileWasMissing)
-            {
-                warnings.Add(AppMessages.FirstRunInfo);
-                Persist(_trainings);
-            }
-            else if (result.UsedBackup)
-            {
-                // Данные взяты из резервной копии: восстанавливаем основной файл,
-                // чтобы следующие запуски работали с корректным файлом.
-                warnings.Add(result.Warning);
-                Persist(_trainings);
-            }
-            else if (!string.IsNullOrWhiteSpace(result.Warning))
-            {
-                warnings.Add(result.Warning);
-            }
+                if (result.FileWasMissing || result.UsedBackup)
+                {
+                    Persist(trainings);
+                }
+                else if (pathChanged)
+                {
+                    LastSavedAt = null;
+                }
 
-            StartupWarnings = warnings;
+                var warning = result.FileWasMissing ? AppMessages.FirstRunInfo : result.Warning;
+                if (!string.IsNullOrWhiteSpace(warning))
+                {
+                    warnings.Add(warning);
+                }
+
+                _trainings = trainings;
+                _initialized = true;
+                StartupWarnings = warnings;
+            }
+            catch
+            {
+                _repository.StoragePath = previousPath;
+                throw;
+            }
         }
 
         RaiseChanged(pathChanged ? TrainingChangeKind.StorageChanged : TrainingChangeKind.Loaded);
         return warnings;
+    }
+
+    private void TryRemoveTemporaryPlan(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.Warning($"Не удалось удалить временный файл плана {path}.");
+        }
     }
 
     private void EnsureInitialized()

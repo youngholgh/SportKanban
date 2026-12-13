@@ -39,12 +39,14 @@ public partial class App : PrismApplication
     {
         // Инфраструктурные сервисы.
         containerRegistry.RegisterSingleton<IAppLogger, FileLogger>();
-        containerRegistry.RegisterSingleton<ITrainingRepository, JsonTrainingRepository>();
+        containerRegistry.RegisterSingleton<ITrainingRepository>(provider =>
+            new SqliteTrainingRepository(provider.Resolve<IAppLogger>()));
 
         // Сервисы предметной области и вспомогательные сервисы интерфейса.
         containerRegistry.RegisterSingleton<ITrainingValidator, TrainingValidator>();
         containerRegistry.RegisterSingleton<ITrainingService, TrainingService>();
         containerRegistry.RegisterSingleton<IStatisticsService, StatisticsService>();
+        containerRegistry.RegisterSingleton<IStatisticsCsvExporter, StatisticsCsvExporter>();
         containerRegistry.RegisterSingleton<INotificationService, NotificationService>();
         containerRegistry.RegisterSingleton<IFileDialogService, FileDialogService>();
         containerRegistry.RegisterSingleton<IConfirmationService, ConfirmationService>();
@@ -65,6 +67,11 @@ public partial class App : PrismApplication
 
         var regionManager = Container.Resolve<IRegionManager>();
         regionManager.RegisterViewWithRegion(RegionNames.NotificationRegion, typeof(NotificationHostView));
+        var notifications = Container.Resolve<INotificationService>();
+        foreach (var warning in Container.Resolve<ITrainingService>().StartupWarnings)
+        {
+            notifications.Warning(warning);
+        }
 
         // После инициализации всех модулей открываем канбан-доску в основной области.
         regionManager.RequestNavigate(RegionNames.MainRegion, ViewNames.Board, result =>

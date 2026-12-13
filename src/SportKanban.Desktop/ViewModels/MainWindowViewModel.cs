@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using Prism.Commands;
 using Prism.Events;
@@ -169,7 +170,7 @@ public sealed class MainWindowViewModel : BindableBase
         {
             _trainingService.Save();
             RefreshStatus();
-            StatusText = "Данные сохранены в файл";
+            StatusText = "Данные сохранены в базу";
             _notificationService.Success(AppMessages.DataSaved(TotalCount));
         }
         catch (TrainingStorageException exception)
@@ -185,8 +186,8 @@ public sealed class MainWindowViewModel : BindableBase
 
     private void SaveAs()
     {
-        var fileName = System.IO.Path.GetFileName(_trainingService.StoragePath);
-        var path = _fileDialogService.PickDataFileToSave("Сохранить план тренировок в файл", fileName);
+        var fileName = Path.GetFileNameWithoutExtension(_trainingService.StoragePath);
+        var path = _fileDialogService.PickDataFileToSave("Сохранить план тренировок как", fileName);
         if (string.IsNullOrWhiteSpace(path))
         {
             return;
@@ -194,6 +195,14 @@ public sealed class MainWindowViewModel : BindableBase
 
         try
         {
+            if (IsJsonPlan(path))
+            {
+                _trainingService.ExportJson(path);
+                StatusText = "Копия плана экспортирована в JSON";
+                _notificationService.Success($"План экспортирован в {path}");
+                return;
+            }
+
             _trainingService.SaveAs(path);
             RefreshStatus();
             StatusText = "План сохранён в новый файл";
@@ -220,9 +229,15 @@ public sealed class MainWindowViewModel : BindableBase
 
         try
         {
+            if (IsJsonPlan(path))
+            {
+                ImportJson(path);
+                return;
+            }
+
             var warnings = _trainingService.Reload(path);
             RefreshStatus();
-            StatusText = "Данные загружены из выбранного файла";
+            StatusText = "Данные загружены из выбранной базы";
             _notificationService.Success(AppMessages.StorageSwitched(_trainingService.StoragePath));
 
             foreach (var warning in warnings)
@@ -241,6 +256,29 @@ public sealed class MainWindowViewModel : BindableBase
         }
     }
 
+    private void ImportJson(string sourcePath)
+    {
+        var name = Path.GetFileNameWithoutExtension(sourcePath);
+        var path = _fileDialogService.PickDataFileToSave("Сохранить импортированный план в новую базу", name,
+            databaseOnly: true);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        var warning = _trainingService.ImportJson(sourcePath, path);
+        RefreshStatus();
+        StatusText = "План импортирован из JSON";
+        _notificationService.Success(AppMessages.StorageSwitched(_trainingService.StoragePath));
+        if (!string.IsNullOrWhiteSpace(warning))
+        {
+            _notificationService.Warning(warning);
+        }
+    }
+
+    private static bool IsJsonPlan(string path) =>
+        string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase);
+
     private void OnTrainingsChanged(TrainingsChangedEventArgs args) => RefreshStatus();
 
     private void RefreshStatus()
@@ -250,15 +288,15 @@ public sealed class MainWindowViewModel : BindableBase
             var items = _trainingService.GetAll();
             TotalCount = items.Count;
             PlanSummary = BuildPlanSummary(items);
-            StorageInfo = "Файл данных: " + _trainingService.StoragePath;
+            StorageInfo = "База данных: " + _trainingService.StoragePath;
             SavedStateText = _trainingService.LastSavedAt.HasValue
                 ? "Сохранено: " + TextFormat.Timestamp(_trainingService.LastSavedAt)
-                : "Данные ещё не сохранялись";
+                : "План загружен";
         }
         catch (Exception exception)
         {
             PlanSummary = string.Empty;
-            StorageInfo = "Файл данных недоступен";
+            StorageInfo = "База данных недоступна";
             SavedStateText = exception.Message;
         }
     }

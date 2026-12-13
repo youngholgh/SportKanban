@@ -12,8 +12,18 @@ namespace SportKanban.Services;
 public sealed class StatisticsService : IStatisticsService
 {
     /// <inheritdoc />
-    public StatisticsReport Build(IReadOnlyCollection<Training> trainings)
+    public StatisticsReport Build(IReadOnlyCollection<Training> trainings, TrainingDateRange period = default)
     {
+        if (!period.IsValid)
+        {
+            throw new ArgumentException("Начало периода не может быть позже его окончания.", nameof(period));
+        }
+
+        if (period.HasBounds && trainings != null)
+        {
+            trainings = trainings.Where(training => period.Includes(training.ScheduledDate)).ToArray();
+        }
+
         if (trainings == null || trainings.Count == 0)
         {
             return BuildEmpty();

@@ -79,4 +79,59 @@ public sealed class StatisticsServiceTests
 
         Assert.Equal(1, report.HighPriorityCount);
     }
+
+    [Fact]
+    public void Build_WithPeriod_IncludesBothWholeDaysAndRecalculatesTotals()
+    {
+        var firstDay = new DateOnly(2026, 6, 12);
+        var lastDay = firstDay.AddDays(1);
+        var strength = TestData.Strength(status: TrainingStatus.Completed);
+        strength.ScheduledDate = firstDay.ToDateTime(TimeOnly.MinValue);
+        strength.CompletedAt = lastDay.AddDays(3).ToDateTime(TimeOnly.MinValue);
+        var cardio = TestData.Cardio();
+        cardio.ScheduledDate = lastDay.ToDateTime(TimeOnly.MaxValue);
+        var trainings = new[] { TestData.Strength(), TestData.Flexibility(), strength, cardio };
+
+        var report = _service.Build(trainings, new TrainingDateRange(firstDay, lastDay));
+
+        Assert.Equal(2, report.TotalCount);
+        Assert.Equal(105, report.TotalMinutes);
+        Assert.Equal(50, report.CompletionPercent);
+        Assert.Equal(3200, report.TotalTonnage);
+        Assert.Equal(new[] { SportKind.Strength, SportKind.Cardio },
+            report.BySport.Select(share => share.Sport).OrderBy(sport => sport));
+        Assert.All(report.BySport, share => Assert.Equal(50, share.Percent));
+    }
+
+    [Theory]
+    [InlineData(12, null, 2)]
+    [InlineData(null, 12, 2)]
+    [InlineData(null, null, 4)]
+    [InlineData(14, null, 0)]
+    public void Build_WithOptionalPeriodBounds_FiltersOnlyWhenABoundIsSet(int? start, int? end, int expectedCount)
+    {
+        var trainings = new[]
+        {
+            TestData.Strength(), TestData.Cardio(), TestData.Flexibility(),
+            TestData.Strength(status: TrainingStatus.Scheduled)
+        };
+        var period = new TrainingDateRange(
+            start.HasValue ? new DateOnly(2026, 6, start.Value) : null,
+            end.HasValue ? new DateOnly(2026, 6, end.Value) : null);
+
+        var report = _service.Build(trainings, period);
+
+        Assert.Equal(expectedCount, report.TotalCount);
+        Assert.Equal(5, report.ByStatus.Count);
+    }
+
+    [Fact]
+    public void Build_WithInvertedPeriod_RejectsDateRange()
+    {
+        var period = new TrainingDateRange(new DateOnly(2026, 6, 13), new DateOnly(2026, 6, 12));
+
+        var exception = Assert.Throws<ArgumentException>(() => _service.Build(Array.Empty<Training>(), period));
+
+        Assert.Equal("period", exception.ParamName);
+    }
 }

@@ -4,6 +4,7 @@ using SportKanban.Core.Contracts;
 using SportKanban.Core.Events;
 using SportKanban.Core.Infrastructure;
 using SportKanban.Core.Models;
+using SportKanban.Services.Storage;
 
 namespace SportKanban.Services;
 
@@ -18,7 +19,7 @@ public sealed class TrainingService : ITrainingService
     private readonly ITrainingValidator _validator;
     private readonly IEventAggregator _eventAggregator;
     private readonly IAppLogger _logger;
-    private readonly List<Training> _trainings = new();
+    private List<Training> _trainings = new();
     private readonly object _sync = new();
 
     private bool _initialized;
@@ -93,8 +94,8 @@ public sealed class TrainingService : ITrainingService
             stored.Order = NextOrder(stored.Status);
             ApplyCompletionDate(stored, previousStatus: null);
 
-            _trainings.Add(stored);
-            Persist();
+            var trainings = new List<Training>(_trainings) { stored };
+            PersistChanges(trainings);
         }
 
         RaiseChanged(TrainingChangeKind.Added, stored.Id);
@@ -131,10 +132,10 @@ public sealed class TrainingService : ITrainingService
             }
 
             ApplyCompletionDate(updated, previousStatus);
-            var index = _trainings.IndexOf(existing);
-            _trainings[index] = updated;
-            NormalizeOrder();
-            Persist();
+            var trainings = CopyTrainings();
+            trainings[_trainings.IndexOf(existing)] = updated;
+            NormalizeOrder(trainings);
+            PersistChanges(trainings);
             stored = updated;
         }
 
@@ -157,9 +158,10 @@ public sealed class TrainingService : ITrainingService
                 return;
             }
 
-            _trainings.Remove(removed);
-            NormalizeOrder();
-            Persist();
+            var trainings = CopyTrainings();
+            trainings.RemoveAt(_trainings.IndexOf(removed));
+            NormalizeOrder(trainings);
+            PersistChanges(trainings);
         }
 
         RaiseChanged(TrainingChangeKind.Deleted, id);
@@ -173,14 +175,16 @@ public sealed class TrainingService : ITrainingService
 
         lock (_sync)
         {
-            var training = _trainings.FirstOrDefault(item => item.Id == id);
-            if (training == null)
+            var sourceIndex = _trainings.FindIndex(item => item.Id == id);
+            if (sourceIndex < 0)
             {
                 return;
             }
 
+            var trainings = CopyTrainings();
+            var training = trainings[sourceIndex];
             var previousStatus = training.Status;
-            var targetItems = _trainings
+            var targetItems = trainings
                 .Where(item => item.Status == targetStatus && item.Id != id)
                 .OrderBy(item => item.Order)
                 .ToList();
@@ -208,8 +212,8 @@ public sealed class TrainingService : ITrainingService
                 targetItems[index].Order = index;
             }
 
-            NormalizeOrder();
-            Persist();
+            NormalizeOrder(trainings);
+            PersistChanges(trainings);
         }
 
         RaiseChanged(TrainingChangeKind.Moved, id);
@@ -221,7 +225,7 @@ public sealed class TrainingService : ITrainingService
         EnsureInitialized();
         lock (_sync)
         {
-            Persist();
+            Persist(_trainings);
         }
     }
 
@@ -236,12 +240,84 @@ public sealed class TrainingService : ITrainingService
         EnsureInitialized();
         lock (_sync)
         {
+            var previousPath = _repository.StoragePath;
             _repository.StoragePath = Path.GetFullPath(storagePath);
-            Persist();
+            try
+            {
+                Persist(_trainings);
+            }
+            catch
+            {
+                _repository.StoragePath = previousPath;
+                throw;
+            }
         }
 
         RaiseChanged(TrainingChangeKind.StorageChanged);
         _logger.Info($"План сохранён в новый файл: {_repository.StoragePath}.");
+    }
+
+    /// <inheritdoc />
+    public string ImportJson(string sourcePath, string destinationPath)
+    {
+        var source = new JsonTrainingRepository(_logger, sourcePath);
+        var result = source.LoadForImport();
+        var trainings = result.Trainings.ToList();
+        NormalizeOrder(trainings);
+
+        var path = Path.GetFullPath(destinationPath);
+        var directory = Path.GetDirectoryName(path);
+        var temporaryPath = Path.Combine(directory, $".{Guid.NewGuid():N}.db");
+
+        lock (_sync)
+        {
+            var previousPath = _repository.StoragePath;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    throw new TrainingStorageException("Для импорта выберите новое имя файла базы данных.", path);
+                }
+
+                _repository.StoragePath = temporaryPath;
+                _repository.Save(trainings);
+                File.Move(temporaryPath, path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                throw new TrainingStorageException($"Не удалось создать базу данных {path}.", path, exception);
+            }
+            finally
+            {
+                _repository.StoragePath = previousPath;
+                TryRemoveTemporaryPlan(temporaryPath);
+            }
+
+            _repository.StoragePath = path;
+            _trainings = trainings;
+            _initialized = true;
+            LastSavedAt = DateTime.Now;
+            StartupWarnings = Array.Empty<string>();
+        }
+
+        RaiseChanged(TrainingChangeKind.StorageChanged);
+        return result.Warning;
+    }
+
+    /// <inheritdoc />
+    public void ExportJson(string destinationPath)
+    {
+        EnsureInitialized();
+        lock (_sync)
+        {
+            var path = Path.GetFullPath(destinationPath);
+            if (string.Equals(path, StoragePath, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new TrainingStorageException("Для экспорта выберите отдельный JSON-файл.", path);
+            }
+
+            new JsonTrainingRepository(_logger, path).Save(_trainings);
+        }
     }
 
     /// <inheritdoc />
@@ -252,6 +328,7 @@ public sealed class TrainingService : ITrainingService
 
         lock (_sync)
         {
+            var previousPath = _repository.StoragePath;
             if (!string.IsNullOrWhiteSpace(storagePath))
             {
                 var newPath = Path.GetFullPath(storagePath);
@@ -259,34 +336,52 @@ public sealed class TrainingService : ITrainingService
                 _repository.StoragePath = newPath;
             }
 
-            var result = _repository.Load();
-            _trainings.Clear();
-            _trainings.AddRange(result.Trainings);
-            NormalizeOrder();
-            _initialized = true;
+            try
+            {
+                var result = _repository.Load();
+                var trainings = result.Trainings.ToList();
+                NormalizeOrder(trainings);
 
-            if (result.FileWasMissing)
-            {
-                warnings.Add(AppMessages.FirstRunInfo);
-                Persist();
-            }
-            else if (result.UsedBackup)
-            {
-                // Данные взяты из резервной копии: восстанавливаем основной файл,
-                // чтобы следующие запуски работали с корректным файлом.
-                warnings.Add(result.Warning);
-                Persist();
-            }
-            else if (!string.IsNullOrWhiteSpace(result.Warning))
-            {
-                warnings.Add(result.Warning);
-            }
+                if (result.FileWasMissing || result.UsedBackup)
+                {
+                    Persist(trainings);
+                }
+                else if (pathChanged)
+                {
+                    LastSavedAt = null;
+                }
 
-            StartupWarnings = warnings;
+                var warning = result.FileWasMissing ? AppMessages.FirstRunInfo : result.Warning;
+                if (!string.IsNullOrWhiteSpace(warning))
+                {
+                    warnings.Add(warning);
+                }
+
+                _trainings = trainings;
+                _initialized = true;
+                StartupWarnings = warnings;
+            }
+            catch
+            {
+                _repository.StoragePath = previousPath;
+                throw;
+            }
         }
 
         RaiseChanged(pathChanged ? TrainingChangeKind.StorageChanged : TrainingChangeKind.Loaded);
         return warnings;
+    }
+
+    private void TryRemoveTemporaryPlan(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.Warning($"Не удалось удалить временный файл плана {path}.");
+        }
     }
 
     private void EnsureInitialized()
@@ -330,11 +425,13 @@ public sealed class TrainingService : ITrainingService
             .DefaultIfEmpty(-1)
             .Max() + 1;
 
-    private void NormalizeOrder()
+    private List<Training> CopyTrainings() => _trainings.Select(training => training.Copy()).ToList();
+
+    private static void NormalizeOrder(IReadOnlyCollection<Training> trainings)
     {
         foreach (var status in TrainingLookups.StatusOrder)
         {
-            var items = _trainings
+            var items = trainings
                 .Where(training => training.Status == status)
                 .OrderBy(training => training.Order)
                 .ThenBy(training => training.UpdatedAt)
@@ -347,11 +444,17 @@ public sealed class TrainingService : ITrainingService
         }
     }
 
-    private void Persist()
+    private void PersistChanges(List<Training> trainings)
+    {
+        Persist(trainings);
+        _trainings = trainings;
+    }
+
+    private void Persist(IReadOnlyCollection<Training> trainings)
     {
         try
         {
-            _repository.Save(_trainings);
+            _repository.Save(trainings);
             LastSavedAt = DateTime.Now;
         }
         catch (TrainingStorageException exception)

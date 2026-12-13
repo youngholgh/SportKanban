@@ -45,6 +45,12 @@ public interface ITrainingService
     /// </summary>
     void SaveAs(string storagePath);
 
+    /// <summary>Открывает копию JSON-плана в новой базе данных. Возвращает предупреждение, если оно есть.</summary>
+    string ImportJson(string sourcePath, string destinationPath);
+
+    /// <summary>Записывает копию текущего плана в JSON.</summary>
+    void ExportJson(string destinationPath);
+
     /// <summary>
     /// Перечитывает данные с диска. Если передан путь, хранилище переключается на новый файл.
     /// </summary>

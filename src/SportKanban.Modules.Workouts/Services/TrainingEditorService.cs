@@ -41,6 +41,22 @@ public sealed class TrainingEditorService : ITrainingEditorService
     }
 
     /// <inheritdoc />
+    public Training CreateFrom(Training training)
+    {
+        ArgumentNullException.ThrowIfNull(training);
+
+        var template = training.Copy();
+        template.Id = Guid.Empty;
+        template.Status = TrainingStatus.Backlog;
+        template.ScheduledDate = null;
+        template.StartTime = null;
+        template.CompletedAt = null;
+
+        var viewModel = new TrainingEditorViewModel(_validator, template, isNew: true);
+        return ShowEditor(viewModel);
+    }
+
+    /// <inheritdoc />
     public Training Edit(Training training)
     {
         if (training == null)

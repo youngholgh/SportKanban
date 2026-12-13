@@ -105,12 +105,6 @@ public sealed class JsonTrainingRepository : ITrainingRepository
     {
         ArgumentNullException.ThrowIfNull(trainings);
 
-        var directory = Path.GetDirectoryName(StoragePath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
         var model = new TrainingFileModel
         {
             Version = 1,
@@ -123,6 +117,12 @@ public sealed class JsonTrainingRepository : ITrainingRepository
 
         try
         {
+            var directory = Path.GetDirectoryName(StoragePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
             File.WriteAllText(temporaryPath, json, new UTF8Encoding(false));
 
             if (File.Exists(StoragePath))
@@ -141,6 +141,35 @@ public sealed class JsonTrainingRepository : ITrainingRepository
             TryDeleteFile(temporaryPath);
             _logger.Error($"Не удалось сохранить данные в файл: {StoragePath}", exception);
             throw new TrainingStorageException(AppMessages.SaveFailed(StoragePath), StoragePath, exception);
+        }
+    }
+
+    /// <summary>Читает старый план и его резервную копию без изменения исходных файлов.</summary>
+    public TrainingStorageResult LoadForImport(bool allowMissingMainFile = false)
+    {
+        try
+        {
+            return ReadFile(StoragePath);
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidDataException or FormatException ||
+                                          allowMissingMainFile && exception is FileNotFoundException)
+        {
+            var backup = TryLoadBackup();
+            if (backup != null)
+            {
+                return new TrainingStorageResult
+                {
+                    Trainings = backup,
+                    UsedBackup = true,
+                    Warning = AppMessages.BackupRestored(BackupPath)
+                };
+            }
+
+            throw new TrainingStorageException(AppMessages.LoadFailed(StoragePath), StoragePath, exception);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            throw new TrainingStorageException(AppMessages.LoadFailed(StoragePath), StoragePath, exception);
         }
     }
 
@@ -279,7 +308,7 @@ public sealed class JsonTrainingRepository : ITrainingRepository
                 File.Delete(path);
             }
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // Удаление временного файла не является критичным для работы приложения.
         }

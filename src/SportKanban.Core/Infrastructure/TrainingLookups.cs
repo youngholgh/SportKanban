@@ -110,6 +110,12 @@ public static class TrainingLookups
             .Concat(Intensities.Select(item => new LookupItem<TrainingIntensity?>(item.Value, item.Title)))
             .ToArray();
 
+    /// <summary>Справочник приоритетов с дополнительным пунктом «любой» для фильтра.</summary>
+    public static IReadOnlyList<LookupItem<TrainingPriority?>> PriorityFilters { get; } =
+        new[] { new LookupItem<TrainingPriority?>(null, "Любой приоритет") }
+            .Concat(Priorities.Select(item => new LookupItem<TrainingPriority?>(item.Value, item.Title)))
+            .ToArray();
+
     /// <summary>Цвет колонки в виде строки HTML-цвета (используется при построении диаграмм).</summary>
     public static string ColorOf(TrainingStatus status) => Palette.StatusColor(status);
 }

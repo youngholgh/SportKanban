@@ -10,7 +10,9 @@ namespace SportKanban.Services;
 /// </summary>
 public sealed class FileDialogService : IFileDialogService
 {
-    private const string DataFileFilter = "Данные планировщика (*.json)|*.json|Все файлы (*.*)|*.*";
+    private const string DatabaseFilter = "База SportKanban (*.db)|*.db";
+    private const string JsonFilter = "План JSON (*.json)|*.json";
+    private const string CsvFileFilter = "Таблица CSV (*.csv)|*.csv";
 
     /// <inheritdoc />
     public string PickDataFileToOpen(string title)
@@ -18,9 +20,9 @@ public sealed class FileDialogService : IFileDialogService
         var dialog = new OpenFileDialog
         {
             Title = title,
-            Filter = DataFileFilter,
+            Filter = "Планы SportKanban (*.db;*.json)|*.db;*.json|" + DatabaseFilter + "|" + JsonFilter,
             CheckFileExists = true,
-            DefaultExt = ".json",
+            DefaultExt = ".db",
             InitialDirectory = GetInitialDirectory()
         };
 
@@ -28,18 +30,27 @@ public sealed class FileDialogService : IFileDialogService
     }
 
     /// <inheritdoc />
-    public string PickDataFileToSave(string title, string suggestedFileName)
+    public string PickDataFileToSave(string title, string suggestedFileName, bool databaseOnly = false) =>
+        PickFileToSave(title, string.IsNullOrWhiteSpace(suggestedFileName)
+            ? Path.GetFileNameWithoutExtension(AppDataPaths.DatabaseFileName)
+            : suggestedFileName, databaseOnly ? DatabaseFilter : DatabaseFilter + "|" + JsonFilter, ".db",
+            overwritePrompt: !databaseOnly);
+
+    /// <inheritdoc />
+    public string PickCsvFileToSave(string title, string suggestedFileName) =>
+        PickFileToSave(title, suggestedFileName, CsvFileFilter, ".csv");
+
+    private static string PickFileToSave(
+        string title, string fileName, string filter, string extension, bool overwritePrompt = true)
     {
         var dialog = new SaveFileDialog
         {
             Title = title,
-            Filter = DataFileFilter,
-            DefaultExt = ".json",
+            Filter = filter,
+            DefaultExt = extension,
             AddExtension = true,
-            OverwritePrompt = true,
-            FileName = string.IsNullOrWhiteSpace(suggestedFileName)
-                ? AppDataPaths.DataFileName
-                : suggestedFileName,
+            OverwritePrompt = overwritePrompt,
+            FileName = fileName,
             InitialDirectory = GetInitialDirectory()
         };
 

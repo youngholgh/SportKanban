@@ -27,6 +27,7 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
     private string _searchText = string.Empty;
     private LookupItem<SportKind?> _selectedSportFilter;
     private LookupItem<TrainingIntensity?> _selectedIntensityFilter;
+    private LookupItem<TrainingPriority?> _selectedPriorityFilter;
     private int _totalCount;
     private int _visibleCount;
     private int _completedCount;
@@ -54,8 +55,10 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
 
         SportFilters = TrainingLookups.SportFilters;
         IntensityFilters = TrainingLookups.IntensityFilters;
+        PriorityFilters = TrainingLookups.PriorityFilters;
         _selectedSportFilter = SportFilters[0];
         _selectedIntensityFilter = IntensityFilters[0];
+        _selectedPriorityFilter = PriorityFilters[0];
 
         CreateTrainingCommand = new DelegateCommand(() => CreateTraining(TrainingStatus.Backlog));
         RefreshCommand = new DelegateCommand(RefreshFromStorage);
@@ -76,6 +79,9 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
 
     /// <summary>Справочник фильтра по интенсивности.</summary>
     public IReadOnlyList<LookupItem<TrainingIntensity?>> IntensityFilters { get; }
+
+    /// <summary>Справочник фильтра по приоритету.</summary>
+    public IReadOnlyList<LookupItem<TrainingPriority?>> PriorityFilters { get; }
 
     /// <summary>Текст поиска по названию, описанию и заметкам.</summary>
     public string SearchText
@@ -110,6 +116,19 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
         set
         {
             if (SetProperty(ref _selectedIntensityFilter, value))
+            {
+                ApplyFilter();
+            }
+        }
+    }
+
+    /// <summary>Выбранный приоритет для фильтрации.</summary>
+    public LookupItem<TrainingPriority?> SelectedPriorityFilter
+    {
+        get => _selectedPriorityFilter;
+        set
+        {
+            if (SetProperty(ref _selectedPriorityFilter, value))
             {
                 ApplyFilter();
             }
@@ -179,7 +198,8 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
     public bool HasActiveFilters =>
         !string.IsNullOrWhiteSpace(SearchText) ||
         SelectedSportFilter?.Value != null ||
-        SelectedIntensityFilter?.Value != null;
+        SelectedIntensityFilter?.Value != null ||
+        SelectedPriorityFilter?.Value != null;
 
     /// <summary>Команда создания тренировки в списке тренировок.</summary>
     public ICommand CreateTrainingCommand { get; }
@@ -211,6 +231,15 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
                 _notificationService.Success(AppMessages.TrainingUpdated(edited.Title));
             },
             "Не удалось изменить тренировку.");
+    }
+
+    /// <inheritdoc />
+    public void Repeat(TrainingCardViewModel card)
+    {
+        if (card != null)
+        {
+            SaveNewTraining(() => _editorService.CreateFrom(card.Model));
+        }
     }
 
     /// <inheritdoc />
@@ -279,12 +308,15 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
         _ => "Выполненные тренировки появятся здесь."
     };
 
-    private void CreateTraining(TrainingStatus status)
+    private void CreateTraining(TrainingStatus status) =>
+        SaveNewTraining(() => _editorService.Create(status));
+
+    private void SaveNewTraining(Func<Training> openEditor)
     {
         ExecuteSafely(
             () =>
             {
-                var created = _editorService.Create(status);
+                var created = openEditor();
                 if (created == null)
                 {
                     return;
@@ -406,6 +438,11 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
             query = query.Where(training => training.Intensity == intensity);
         }
 
+        if (SelectedPriorityFilter?.Value is TrainingPriority priority)
+        {
+            query = query.Where(training => training.Priority == priority);
+        }
+
         var visible = query.ToList();
         foreach (var column in Columns)
         {
@@ -449,6 +486,8 @@ public sealed class BoardViewModel : BindableBase, IBoardCardActions
         RaisePropertyChanged(nameof(SelectedSportFilter));
         _selectedIntensityFilter = IntensityFilters[0];
         RaisePropertyChanged(nameof(SelectedIntensityFilter));
+        _selectedPriorityFilter = PriorityFilters[0];
+        RaisePropertyChanged(nameof(SelectedPriorityFilter));
         ApplyFilter();
         _notificationService.Info(AppMessages.FiltersReset);
     }

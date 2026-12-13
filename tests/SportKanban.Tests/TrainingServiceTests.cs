@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using Prism.Events;
+using SportKanban.Core.Contracts;
 using SportKanban.Core.Events;
 using SportKanban.Core.Models;
 using SportKanban.Services;
@@ -171,5 +172,64 @@ public sealed class TrainingServiceTests : IDisposable
 
         Assert.True(File.Exists(newPath));
         Assert.Equal(newPath, service.StoragePath);
+    }
+
+    [Theory]
+    [InlineData(TrainingChangeKind.Added)]
+    [InlineData(TrainingChangeKind.Updated)]
+    [InlineData(TrainingChangeKind.Deleted)]
+    [InlineData(TrainingChangeKind.Moved)]
+    public void FailedSave_KeepsTrainingsAndDoesNotPublishChange(TrainingChangeKind kind)
+    {
+        var service = CreateService();
+        var first = service.Add(TestData.Strength());
+        var second = service.Add(TestData.Strength("Вторая тренировка"));
+        var lastSavedAt = service.LastSavedAt;
+        var changed = false;
+        service.Changed += (_, _) => changed = true;
+
+        // Каталог на месте временного файла блокирует атомарную запись.
+        Directory.CreateDirectory(_filePath + ".tmp");
+        var edited = first.Copy();
+        edited.Title = "Новое название";
+
+        Assert.Throws<TrainingStorageException>(() =>
+        {
+            switch (kind)
+            {
+                case TrainingChangeKind.Added: service.Add(TestData.Cardio()); break;
+                case TrainingChangeKind.Updated: service.Update(edited); break;
+                case TrainingChangeKind.Deleted: service.Delete(first.Id); break;
+                case TrainingChangeKind.Moved: service.Move(first.Id, TrainingStatus.Completed, 0); break;
+            }
+        });
+
+        var items = service.GetAll();
+        Assert.Equal(new[] { first.Id, second.Id }, items.Select(item => item.Id));
+        Assert.Equal(new[] { first.Order, second.Order }, items.Select(item => item.Order));
+        Assert.Equal(first.Title, items[0].Title);
+        Assert.Equal(first.Status, items[0].Status);
+        Assert.Equal(first.ScheduledDate, items[0].ScheduledDate);
+        Assert.Equal(first.CompletedAt, items[0].CompletedAt);
+        Assert.Equal(first.UpdatedAt, items[0].UpdatedAt);
+        Assert.Equal(lastSavedAt, service.LastSavedAt);
+        Assert.False(changed);
+        Assert.Equal(new[] { first.Id, second.Id }, CreateService().GetAll().Select(item => item.Id));
+    }
+
+    [Fact]
+    public void SaveAs_WhenTargetDirectoryCannotBeCreated_KeepsOriginalPath()
+    {
+        var service = CreateService();
+        service.Add(TestData.Strength());
+        var lastSavedAt = service.LastSavedAt;
+        var invalidPath = Path.Combine(_filePath, "copy.json");
+
+        Assert.Throws<TrainingStorageException>(() => service.SaveAs(invalidPath));
+        Assert.Equal(_filePath, service.StoragePath);
+        Assert.Equal(lastSavedAt, service.LastSavedAt);
+
+        service.Add(TestData.Cardio());
+        Assert.Equal(2, CreateService().GetAll().Count);
     }
 }

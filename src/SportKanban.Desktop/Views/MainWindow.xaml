@@ -94,17 +94,17 @@
                             AutomationProperties.AutomationId="OpenButton"
                             Style="{DynamicResource TitleBarButtonStyle}"
                             Command="{Binding OpenCommand}"
-                            ToolTip="Открыть другой файл плана тренировок" />
+                            ToolTip="Открыть базу SQLite или импортировать план из JSON" />
                     <Button Content="Сохранить"
                             AutomationProperties.AutomationId="SaveButton"
                             Style="{DynamicResource TitleBarButtonStyle}"
                             Command="{Binding SaveCommand}"
-                            ToolTip="Сохранить план в текущий файл" />
+                            ToolTip="Сохранить план в текущую базу" />
                     <Button Content="Сохранить как…"
                             AutomationProperties.AutomationId="SaveAsButton"
                             Style="{DynamicResource TitleBarButtonStyle}"
                             Command="{Binding SaveAsCommand}"
-                            ToolTip="Сохранить план в новый файл" />
+                            ToolTip="Сохранить копию базы или экспортировать план в JSON" />
                 </StackPanel>
             </DockPanel>
         </Border>

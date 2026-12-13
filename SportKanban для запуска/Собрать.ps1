@@ -7,4 +7,5 @@ dotnet publish $project -c Release -r win-x64 --self-contained true -o $output
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Демонстрационный план.json') -Destination $output
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'План для защиты.db') -Destination $output
 Write-Output $output
